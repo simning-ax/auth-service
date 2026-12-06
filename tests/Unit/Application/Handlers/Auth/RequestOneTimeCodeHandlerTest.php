@@ -47,7 +47,7 @@ final class RequestOneTimeCodeHandlerTest extends TestCase {
 
         $mailService
             ->expects($this->never())
-            ->method('sendOneTimeCode');
+            ->method('send');
 
         $handler = new RequestOneTimeCodeHandler(
             $userRepository,
@@ -99,7 +99,7 @@ final class RequestOneTimeCodeHandlerTest extends TestCase {
 
         $mailService
             ->expects($this->once())
-            ->method('sendOneTimeCode');
+            ->method('send');
 
         $handler = new RequestOneTimeCodeHandler(
             $userRepository,
@@ -171,7 +171,7 @@ final class RequestOneTimeCodeHandlerTest extends TestCase {
 
         $mailService
             ->expects($this->once())
-            ->method('sendOneTimeCode');
+            ->method('send');
 
         $handler = new RequestOneTimeCodeHandler($userRepository, $repository, $mailService);
 
@@ -208,7 +208,7 @@ final class RequestOneTimeCodeHandlerTest extends TestCase {
 
         $mailService
             ->expects($this->never())
-            ->method('sendOneTimeCode');
+            ->method('send');
 
         $handler = new RequestOneTimeCodeHandler(
             $userRepository,

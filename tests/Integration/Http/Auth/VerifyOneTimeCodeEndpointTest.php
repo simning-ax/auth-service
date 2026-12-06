@@ -7,7 +7,6 @@ namespace Tests\Integration\Http\Auth;
 use Safe\DateTimeImmutable;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Tests\Integration\BaseApiTestCases;
-use Tests\Integration\OpenApi\OpenApiValidator;
 
 final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
     protected function setUp() : void {
@@ -86,9 +85,7 @@ final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
             $payload['data']['user']['email'],
         );
 
-        $validator = new OpenApiValidator();
-
-        $validator->validateResponse(
+        $this->validateResponse(
             '/auth/verify',
             'post',
             $response,

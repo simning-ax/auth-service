@@ -13,6 +13,7 @@ use App\Domain\Entities\UserRole;
 use App\Domain\Exception\GroupServiceUnavailableException;
 use App\Domain\Repositories\RoleRepository;
 use App\Domain\Repositories\UserRepository;
+use App\Domain\Repositories\UserRoleRepository;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\RoleId;
@@ -258,7 +259,6 @@ final class SaveUserRoleHandlerTest extends TestCase {
             ->method('save');
 
         $handler = new SaveUserRoleHandler(
-            $this->createMock(Connection::class),
             $repository,
             $this->createMock(UserRepository::class),
             $this->createMock(RoleRepository::class),
@@ -322,7 +322,6 @@ final class SaveUserRoleHandlerTest extends TestCase {
             ->willReturn($role);
 
         $handler = new SaveUserRoleHandler(
-            $this->createMock(Connection::class),
             $repository,
             $userRepository,
             $roleRepository,

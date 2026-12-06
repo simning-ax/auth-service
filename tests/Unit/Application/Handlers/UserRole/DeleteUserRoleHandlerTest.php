@@ -13,6 +13,7 @@ use App\Domain\Entities\UserRole;
 use App\Domain\Exception\GroupServiceUnavailableException;
 use App\Domain\Repositories\RoleRepository;
 use App\Domain\Repositories\UserRepository;
+use App\Domain\Repositories\UserRoleRepository;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\RoleId;
@@ -221,16 +222,6 @@ final class DeleteUserRoleHandlerTest extends TestCase {
             ->with($userId)
             ->willReturn([]);
 
-        $connection = $this->createMock(Connection::class);
-
-        $connection
-            ->expects($this->never())
-            ->method('beginTransaction');
-
-        $connection
-            ->expects($this->never())
-            ->method('commit');
-
         $userRepository = $this->createMock(UserRepository::class);
 
         $roleRepository = $this->createMock(RoleRepository::class);
@@ -238,7 +229,6 @@ final class DeleteUserRoleHandlerTest extends TestCase {
         $groupServiceClient = $this->createMock(GroupServiceClient::class);
 
         $handler = new DeleteUserRoleHandler(
-            $connection,
             $repository,
             $userRepository,
             $roleRepository,
@@ -293,7 +283,6 @@ final class DeleteUserRoleHandlerTest extends TestCase {
             ->method('delete');
 
         $handler = new DeleteUserRoleHandler(
-            $this->createMock(Connection::class),
             $repository,
             $this->createMock(UserRepository::class),
             $this->createMock(RoleRepository::class),

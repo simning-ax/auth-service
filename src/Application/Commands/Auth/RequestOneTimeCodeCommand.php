@@ -12,6 +12,6 @@ class RequestOneTimeCodeCommand {
      * @param array<string, string> $data
      */
     public static function fromRequest(array $data) : self {
-        return new self(strtolower(trim($data['email'])));
+        return new self(trim($data['email']));
     }
 }

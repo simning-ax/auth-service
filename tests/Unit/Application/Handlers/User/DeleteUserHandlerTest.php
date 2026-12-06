@@ -7,7 +7,6 @@ namespace Tests\Unit\Application\Handlers\User;
 use App\Application\Handlers\User\DeleteUserHandler;
 use App\Application\Handlers\UserRole\DeleteUserRoleHandler;
 use App\Domain\Exception\NotFoundException;
-use App\Domain\Repositories\UserRepository;
 use App\Domain\Repositories\UserRoleRepository;
 use App\Domain\ValueObjects\UserId;
 use App\Infrastructure\Database\DbalUserRepository;
@@ -34,7 +33,7 @@ final class DeleteUserHandlerTest extends TestCase {
             ->method('deleteAll')
             ->with($userId);
 
-        $handler = new DeleteUserHandler($repository, $deleteUserRoleHandler);
+        $handler = new DeleteUserHandler($repository, $userRoleRepository, $deleteUserRoleHandler);
 
         $handler->softDelete($userId);
     }
@@ -63,7 +62,7 @@ final class DeleteUserHandlerTest extends TestCase {
             ->method('deleteAll')
             ->with($userId);
 
-        $handler = new DeleteUserHandler($repository, $deleteUserRoleHandler);
+        $handler = new DeleteUserHandler($repository, $userRoleRepository, $deleteUserRoleHandler);
 
         $this->expectException(NotFoundException::class);
 
@@ -90,7 +89,7 @@ final class DeleteUserHandlerTest extends TestCase {
             ->method('deleteAll')
             ->with($userId);
 
-        $handler = new DeleteUserHandler($repository, $deleteUserRoleHandler);
+        $handler = new DeleteUserHandler($repository, $userRoleRepository, $deleteUserRoleHandler);
 
         $handler->removeUser($userId);
     }
@@ -121,7 +120,7 @@ final class DeleteUserHandlerTest extends TestCase {
         $repository->expects(self::never())
             ->method('commit');
 
-        $handler = new DeleteUserHandler($repository, $deleteUserRoleHandler);
+        $handler = new DeleteUserHandler($repository, $userRoleRepository, $deleteUserRoleHandler);
 
         $this->expectException(NotFoundException::class);
 

@@ -9,7 +9,6 @@ use App\Application\Handlers\User\CreateUserHandler;
 use App\Application\Handlers\UserRole\SaveUserRoleHandler;
 use App\Domain\DataTransportObjects\User\UserDTO;
 use App\Domain\Exception\UserAlreadyExistsException;
-use App\Domain\Repositories\UserRepository;
 use App\Domain\Repositories\UserRoleRepository;
 use App\Domain\ValueObjects\UserId;
 use App\Infrastructure\Database\DbalUserRepository;

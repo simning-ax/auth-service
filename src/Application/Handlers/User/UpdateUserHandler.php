@@ -18,7 +18,7 @@ use App\Domain\ValueObjects\Email;
 class UpdateUserHandler extends UserHandler {
     public function __construct(
         UserRepository $repository,
-        UserRoleRepository $userRoleRepository,
+        private UserRoleRepository $userRoleRepository,
         private SaveUserRoleHandler $saveUserRoleHandler,
         private DeleteUserRoleHandler $deleteUserRoleHandler,
     ) {

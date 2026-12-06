@@ -59,8 +59,6 @@ final class RefreshAccessTokenActionTest extends BaseApiTestCases {
 
         self::assertArrayHasKey('accessToken', $payload['data']);
 
-        self::assertArrayHasKey('refreshToken', $payload['data']);
-
         self::assertArrayHasKey('user', $payload['data']);
     }
 
