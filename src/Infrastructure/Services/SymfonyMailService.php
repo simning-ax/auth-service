@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Infrastructure\Services;
 
 use App\Application\Services\MailService;
-use App\Domain\ValueObjects\Email  as EmailAddress;
+use App\Domain\ValueObjects\Email as EmailAddress;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 
-class SymfonyMailService implements MailService
-{
+class SymfonyMailService implements MailService {
     public function __construct(
         private MailerInterface $mailer,
         private EmailAddress $fromAddress,

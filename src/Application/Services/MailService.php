@@ -6,8 +6,7 @@ namespace App\Application\Services;
 
 use App\Domain\ValueObjects\Email;
 
-interface MailService
-{
+interface MailService {
     public function send(
         Email $to,
         string $subject,

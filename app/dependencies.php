@@ -25,11 +25,11 @@ use Symfony\Component\Mailer\Transport;
 return function (ContainerBuilder $builder) {
 
     $builder->addDefinitions([
-        'logger' => fn() => (require __DIR__ . '/logger.php')(),
-        LoggerInterface::class => fn($c) => $c->get('logger'),
+        'logger' => fn () => (require __DIR__ . '/logger.php')(),
+        LoggerInterface::class => fn ($c) => $c->get('logger'),
 
-        ErrorHandler::class => fn($c) => new ErrorHandler($c->get('logger')),
-        ErrorMiddleware::class => fn($c) => new ErrorMiddleware($c->get(ErrorHandler::class)),
+        ErrorHandler::class => fn ($c) => new ErrorHandler($c->get('logger')),
+        ErrorMiddleware::class => fn ($c) => new ErrorMiddleware($c->get(ErrorHandler::class)),
 
         // Database Connection (singleton)
         Connection::class => function (ContainerInterface $c) {
@@ -46,7 +46,7 @@ return function (ContainerBuilder $builder) {
             return DriverManager::getConnection($connectionParams);
         },
 
-        ClientInterface::class => static function (): ClientInterface {
+        ClientInterface::class => static function () : ClientInterface {
             return new Client();
         },
 
@@ -61,7 +61,7 @@ return function (ContainerBuilder $builder) {
             );
         },
         // JWT-service binding
-        JwtService::class => static function (): JwtService {
+        JwtService::class => static function () : JwtService {
             return new FirebaseJwtService(
                 $_ENV['JWT_SECRET'],
                 $_ENV['JWT_ISSUER'],
@@ -70,7 +70,7 @@ return function (ContainerBuilder $builder) {
             );
         },
         // Mailservice
-        MailerInterface::class => static function (): MailerInterface {
+        MailerInterface::class => static function () : MailerInterface {
             $dsn = sprintf(
                 'smtp://%s:%s@%s:%s',
                 urlencode($_ENV['MAIL_USERNAME']),
@@ -81,13 +81,13 @@ return function (ContainerBuilder $builder) {
 
             $transport = Transport::fromDsn($dsn);
 
-            return new Mailer($transport,);
+            return new Mailer($transport, );
         },
 
-        MailService::class => static function (ContainerInterface $c): MailService {
+        MailService::class => static function (ContainerInterface $c) : MailService {
             return new SymfonyMailService(
                 $c->get(MailerInterface::class),
-                new Email($_ENV['MAIL_FROM_ADDRESS'],),
+                new Email($_ENV['MAIL_FROM_ADDRESS'], ),
                 $_ENV['MAIL_FROM_NAME'],
             );
         },

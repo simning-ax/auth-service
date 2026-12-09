@@ -11,7 +11,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 
 final class SymfonyMailServiceTest extends TestCase {
-    public function testSend(): void {
+    public function testSend() : void {
         $mailer = $this->createMock(
             MailerInterface::class,
         );
@@ -21,7 +21,7 @@ final class SymfonyMailServiceTest extends TestCase {
             ->method('send')
             ->with(
                 $this->callback(
-                    function (Email $email): bool {
+                    function (Email $email) : bool {
                         return
                             $email->getFrom()[0]->getAddress() === 'noreply@example.com'
                             && $email->getFrom()[0]->getName() === 'Competition Platform'
@@ -32,8 +32,8 @@ final class SymfonyMailServiceTest extends TestCase {
                 ),
             );
 
-        $service = new SymfonyMailService($mailer, new EmailAddress('noreply@example.com',), 'Competition Platform',);
+        $service = new SymfonyMailService($mailer, new EmailAddress('noreply@example.com', ), 'Competition Platform', );
 
-        $service->send(new EmailAddress('test@example.com',), 'Test Subject', 'Test Body');
+        $service->send(new EmailAddress('test@example.com', ), 'Test Subject', 'Test Body');
     }
 }

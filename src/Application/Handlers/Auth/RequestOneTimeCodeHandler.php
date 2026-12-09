@@ -40,7 +40,7 @@ class RequestOneTimeCodeHandler extends OneTimeCodeHandler {
         $this->mailService->send(
             $user->getEmail(),
             'Din engångskod',
-            "Din engångskod för inloggning är: $otp " . PHP_EOL . PHP_EOL . "Med vänlig hälsning" . PHP_EOL . $_ENV['MAIL_FROM_NAME'] ,
+            "Din engångskod för inloggning är: $otp " . PHP_EOL . PHP_EOL . 'Med vänlig hälsning' . PHP_EOL . $_ENV['MAIL_FROM_NAME'],
         );
 
         return LoginDTO::success();

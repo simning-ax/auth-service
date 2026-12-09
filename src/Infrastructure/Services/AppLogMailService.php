@@ -18,7 +18,7 @@ class AppLogMailService implements MailService {
         Email $to,
         string $subject,
         string $text,
-    ): void {
+    ) : void {
         $this->logger->info(
             'Sending mail',
             [
