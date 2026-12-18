@@ -29,7 +29,7 @@
     "friendsofphp/php-cs-fixer": "^3.95",
     "squizlabs/php_codesniffer": "^4.0",
     "infection/infection": "^0.35.12",
-    "rector/rector": "^2.8",
+    "rector/rector": "^2.9",
     "phpro/grumphp": "^2.26",
     "league/openapi-psr7-validator": "^0.24.0"
   },
