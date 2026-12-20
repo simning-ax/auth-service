@@ -30,7 +30,7 @@ final class VerifyOneTimeCodeHandlerTest extends TestCase {
         $oneTimeCode = new OneTimeCode(
             new OneTimeCodeId(),
             $user->getId(),
-            '123456',
+            hash('sha256', '123456'),
             new DateTimeValue('+10 minutes'),
             null,
             new DateTimeValue('now'),

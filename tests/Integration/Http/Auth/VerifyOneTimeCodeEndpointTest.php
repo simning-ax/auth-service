@@ -32,7 +32,7 @@ final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
             [
                 'id' => '550e8400-e29b-41d4-a716-446655440001',
                 'user_id' => '550e8400-e29b-41d4-a716-446655440000',
-                'code_hash' => '123456', // hash('sha256', '123456'),
+                'code_hash' => hash('sha256', '123456'),
                 'expires_at' => new DateTimeImmutable('+10 minutes')->format('Y-m-d H:i:s'),
                 'created_at' => new DateTimeImmutable()->format('Y-m-d H:i:s'),
             ],
@@ -41,15 +41,17 @@ final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
     }
 
     public function testVerifyOneTimeCodeReturns200() : void {
+        $requestBody = [
+            'email' => 'test@example.com',
+            'code' => '123456',
+        ];
         $request = (new ServerRequestFactory())
-            ->createServerRequest(
-                'POST',
-                '/auth/verify',
-            )
-            ->withParsedBody([
-                'email' => 'test@example.com',
-                'code' => '123456',
-            ]);
+            ->createServerRequest('POST', '/auth/verify')
+            ->withHeader('Content-Type', 'application/json');
+
+        $request->getBody()->write(
+            json_encode($requestBody, JSON_THROW_ON_ERROR),
+        );
 
         $response = $this->app->handle($request);
 
@@ -59,7 +61,7 @@ final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 
@@ -85,6 +87,7 @@ final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
             $payload['data']['user']['email'],
         );
 
+        $this->validateRequest($request);
         $this->validateResponse(
             '/auth/verify',
             'post',
@@ -92,16 +95,18 @@ final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
         );
     }
 
-    public function testVerifyOneTimeCodeReturns422ForInvalidCode() : void {
+    public function testVerifyOneTimeCodeReturns200ForInvalidCode() : void {
+        $requestBody = [
+            'email' => 'test@example.com',
+            'code' => '999999',
+        ];
         $request = (new ServerRequestFactory())
-            ->createServerRequest(
-                'POST',
-                '/auth/verify',
-            )
-            ->withParsedBody([
-                'email' => 'test@example.com',
-                'code' => '999999',
-            ]);
+            ->createServerRequest('POST', '/auth/verify')
+            ->withHeader('Content-Type', 'application/json');
+
+        $request->getBody()->write(
+            json_encode($requestBody, JSON_THROW_ON_ERROR),
+        );
 
         $response = $this->app->handle($request);
 
@@ -111,7 +116,7 @@ final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 
@@ -125,6 +130,13 @@ final class VerifyOneTimeCodeEndpointTest extends BaseApiTestCases {
         self::assertSame(
             'ValidationException',
             $payload['error']['type'],
+        );
+
+        $this->validateRequest($request);
+        $this->validateResponse(
+            '/auth/verify',
+            'post',
+            $response,
         );
     }
 }

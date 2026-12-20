@@ -61,7 +61,7 @@ final class RefreshAccessTokenActionTest extends TestCase {
                 'POST',
                 '/auth/refresh',
             )
-            ->withParsedBody(['refreshToken' => 'refresh-token', ]);
+            ->withCookieParams(['refreshToken' => 'refresh-token', ]);
 
         $response = (new ResponseFactory())
             ->createResponse();
@@ -74,10 +74,7 @@ final class RefreshAccessTokenActionTest extends TestCase {
 
         self::assertInstanceOf(ResponseInterface::class, $result);
 
-        self::assertSame(
-            200,
-            $result->getStatusCode(),
-        );
+        self::assertSame(200, $result->getStatusCode(), );
 
         $payload = json_decode((string)$result->getBody(), true);
 

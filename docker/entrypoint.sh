@@ -13,6 +13,13 @@ if [ ! -f /var/www/.env ]; then
     cp /var/www/.env.example /var/www/.env
 fi
 
+# Ser till att app.log är skrivbar i containern
+echo "Sätter rättigheter på log-filen"
+mkdir -p /var/www/logs
+touch /var/www/logs/app.log
+chmod -R 775 /var/www/logs
+chown -R www-data:www-data /var/www/logs
+
 echo "[INIT] Running migrations..."
 /migrate.sh
 

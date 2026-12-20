@@ -27,14 +27,14 @@ class VerifyOneTimeCodeHandler extends OneTimeCodeHandler {
     }
 
     public function handle(VerifyOneTimeCodeCommand $command) : AuthenticationDTO {
-        $user = $this->userRepository->getByEmail($command->email, );
+        $user = $this->userRepository->getByEmail($command->email);
 
         if ($user === null) {
-            throw new ValidationException('Ogiltig kod', );
+            throw new ValidationException('Ogiltig kod', ['User not found', $command->email->toString()]);
         }
 
         $oneTimeCode = $this->oneTimeCodeRepository
-            ->getActiveCodeByUserId($user->getId(), );
+            ->getActiveCodeByUserId($user->getId());
 
         if ($oneTimeCode->isConsumed()) {
             throw new ValidationException('Koden har redan använts', );
@@ -44,15 +44,13 @@ class VerifyOneTimeCodeHandler extends OneTimeCodeHandler {
             throw new ValidationException('Koden har gått ut', );
         }
 
-        /*        $hash = hash(
-                    'sha256',
-                    $command->code,
-                );
-        */
-        $hash = $command->code;
+        $hash = hash(
+            'sha256',
+            $command->code,
+        );
 
         if ($hash !== $oneTimeCode->getCodeHash()) {
-            throw new ValidationException('Ogiltig kod', );
+            throw new ValidationException('Ogiltig kod');
         }
 
         $oneTimeCode->consume();
@@ -65,10 +63,11 @@ class VerifyOneTimeCodeHandler extends OneTimeCodeHandler {
             $user,
             $roles,
         );
+        $refreshToken = $this->jwtService->createRefreshToken($user, );
 
         return new AuthenticationDTO(
             $accessToken,
-            'refreshtoken',
+            $refreshToken,
             UserDTO::fromUser($user)->withRoles(
                 array_map(
                     static fn (Role $role) : string => $role->getName(),

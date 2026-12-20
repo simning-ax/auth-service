@@ -10,5 +10,5 @@ return function (App $app) : void {
     $app->addBodyParsingMiddleware();
 
     // CORS (ska ligga tidigt)
-    $app->add(CorsMiddleware::class);
+    //    $app->add(CorsMiddleware::class);
 };

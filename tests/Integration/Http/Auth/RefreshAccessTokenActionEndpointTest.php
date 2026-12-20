@@ -13,7 +13,7 @@ use App\Infrastructure\Services\FirebaseJwtService;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Tests\Integration\BaseApiTestCases;
 
-final class RefreshAccessTokenActionTest extends BaseApiTestCases {
+final class RefreshAccessTokenActionEndpointTest extends BaseApiTestCases {
     protected function setUp() : void {
         parent::setUp();
 
@@ -45,7 +45,7 @@ final class RefreshAccessTokenActionTest extends BaseApiTestCases {
                 'POST',
                 '/auth/refresh',
             )
-            ->withParsedBody(['refreshToken' => $refreshToken, ]);
+            ->withCookieParams(['refreshToken' => $refreshToken, ]);
 
         $response = $this->app->handle($request);
 
@@ -60,6 +60,9 @@ final class RefreshAccessTokenActionTest extends BaseApiTestCases {
         self::assertArrayHasKey('accessToken', $payload['data']);
 
         self::assertArrayHasKey('user', $payload['data']);
+
+        $this->validateRequest($request);
+        $this->validateResponse('/auth/refresh', 'POST', $response);
     }
 
     public function testRefreshFailsWhenAccessTokenIsUsed() : void {
@@ -73,13 +76,16 @@ final class RefreshAccessTokenActionTest extends BaseApiTestCases {
                 'POST',
                 '/auth/refresh',
             )
-            ->withParsedBody([
+            ->withCookieParams([
                 'refreshToken' => $accessToken,
             ]);
 
         $response = $this->app->handle($request);
 
         self::assertSame(422, $response->getStatusCode());
+
+        $this->validateRequest($request);
+        $this->validateResponse('/auth/refresh', 'POST', $response);
     }
 
     public function testRefreshFailsForExpiredRefreshToken() : void {
@@ -96,11 +102,14 @@ final class RefreshAccessTokenActionTest extends BaseApiTestCases {
             'POST',
             '/auth/refresh',
         )
-            ->withParsedBody(['refreshToken' => $refreshToken, ]);
+            ->withCookieParams(['refreshToken' => $refreshToken, ]);
 
         $response = $this->app->handle($request);
 
         self::assertSame(422, $response->getStatusCode());
+
+        $this->validateRequest($request);
+        $this->validateResponse('/auth/refresh', 'POST', $response);
     }
 
     public function testRefreshFailsWhenUserDoesNotExist() : void {
@@ -124,11 +133,14 @@ final class RefreshAccessTokenActionTest extends BaseApiTestCases {
                 'POST',
                 '/auth/refresh',
             )
-            ->withParsedBody(['refreshToken' => $refreshToken, ]);
+            ->withCookieParams(['refreshToken' => $refreshToken, ]);
 
         $response = $this->app->handle($request);
 
         self::assertSame(404, $response->getStatusCode());
+
+        $this->validateRequest($request);
+        $this->validateResponse('/auth/refresh', 'POST', $response);
     }
 
     private function createUser() : User {

@@ -870,7 +870,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 503
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
   /auth/verify:
     post:
       summary: Verify OTP code
@@ -888,6 +898,15 @@ paths:
       responses:
         '200':
           description: Authentication successful
+          headers:
+            Set-Cookie:
+              description: >
+                Sets the refreshToken cookie.
+                HttpOnly, Secure, SameSite=Strict,
+                Path=/auth/refresh.
+              schema:
+                type:
+                  string
           content:
             application/json:
               schema:
@@ -908,14 +927,48 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '422':
+          description: Invalid OTP
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 422
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
         '503':
           description: Service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 503
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
   /auth/refresh:
     post:
@@ -923,21 +976,24 @@ paths:
       operationId: refreshToken
       tags:
         - Authentication
-
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - refreshToken
-              properties:
-                refreshToken:
-                  type: string
+      parameters:
+        - name: refreshToken
+          in: cookie
+          required: true
+          description: HttpOnly refresh token cookie
+          schema:
+            type: string
       responses:
         '200':
           description: Authentication successful
+          headers:
+            Set-Cookie:
+              description: >
+                Replaces the refreshToken cookie.
+                HttpOnly, Secure, SameSite=Strict,
+                Path=/auth/refresh.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -958,16 +1014,106 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 404
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '422':
+          description: Already used or expired token
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 422
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
         '503':
           description: Service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 503
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      description: Logout user
+      operationId: logout
+      tags:
+        - Authentication
+
+      responses:
+        '200':
+          description: Successfully logged out
+          headers:
+            Set-Cookie:
+              description: >
+                Clears the refreshToken cookie using
+                Max-Age=0 and Path=/auth/refresh.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - data
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+                  data:
+                    type: object
+                    required:
+                      - message
+                    properties:
+                      message:
+                        type: string
+                        example: Utloggad
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     ErrorResponse:
       type: object

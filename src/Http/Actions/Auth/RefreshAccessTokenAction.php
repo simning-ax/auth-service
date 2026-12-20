@@ -16,7 +16,9 @@ class RefreshAccessTokenAction extends Action {
     }
 
     protected function action() : Response {
-        $command = RefreshAccessTokenCommand::fromRequest((array)$this->request->getParsedBody());
+        $cookies = $this->request->getCookieParams();
+
+        $command = new RefreshAccessTokenCommand($cookies['refreshToken'] ?? '', );
 
         $dto = $this->handler->handle($command);
 

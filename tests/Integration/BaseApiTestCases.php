@@ -7,6 +7,7 @@ namespace Tests\Integration;
 use Cake\Core\ContainerInterface;
 use Dotenv\Dotenv;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Slim\App;
 use Tests\Integration\OpenApi\OpenApiValidator;
 use Tests\Unit\Infrastructure\Database\DatabaseBaseTestCase;
@@ -42,5 +43,10 @@ abstract class BaseApiTestCases extends DatabaseBaseTestCase {
             $method,
             $response,
         );
+    }
+
+    protected function validateRequest(ServerRequestInterface $request) : void {
+        $validator = new OpenApiValidator();
+        $validator->validateRequest($request);
     }
 }

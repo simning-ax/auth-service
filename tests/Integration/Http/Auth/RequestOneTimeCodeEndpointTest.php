@@ -6,18 +6,19 @@ namespace Tests\Integration\Http\Auth;
 
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Tests\Integration\BaseApiTestCases;
-use Tests\Integration\OpenApi\OpenApiValidator;
 
 final class RequestOneTimeCodeEndpointTest extends BaseApiTestCases {
     public function testRequestOneTimeCodeReturns200() : void {
+        $requestBody = [
+            'email' => 'test@example.com',
+        ];
         $request = (new ServerRequestFactory())
-            ->createServerRequest(
-                'POST',
-                '/auth/login',
-            )
-            ->withParsedBody([
-                'email' => 'test@example.com',
-            ]);
+            ->createServerRequest('POST', '/auth/login')
+            ->withHeader('Content-Type', 'application/json');
+
+        $request->getBody()->write(
+            json_encode($requestBody, JSON_THROW_ON_ERROR),
+        );
 
         $response = $this->app->handle($request);
 
@@ -31,9 +32,9 @@ final class RequestOneTimeCodeEndpointTest extends BaseApiTestCases {
 
         self::assertSame('Om användaren finns har information skickats.', $payload['data']['message']);
 
-        $validator = new OpenApiValidator();
+        $this->validateRequest($request);
 
-        $validator->validateResponse(
+        $this->validateResponse(
             '/auth/login',
             'post',
             $response,
@@ -41,12 +42,16 @@ final class RequestOneTimeCodeEndpointTest extends BaseApiTestCases {
     }
 
     public function testRequestOneTimeCodeWithUnknownUserReturns200() : void {
+        $requestBody = [
+            'email' => 'missing@example.com',
+        ];
         $request = (new ServerRequestFactory())
-            ->createServerRequest(
-                'POST',
-                '/auth/login',
-            )
-            ->withParsedBody(['email' => 'missing@example.com', ]);
+            ->createServerRequest('POST', '/auth/login')
+            ->withHeader('Content-Type', 'application/json');
+
+        $request->getBody()->write(
+            json_encode($requestBody, JSON_THROW_ON_ERROR),
+        );
 
         $response = $this->app->handle($request);
 
@@ -56,9 +61,9 @@ final class RequestOneTimeCodeEndpointTest extends BaseApiTestCases {
 
         self::assertSame('Om användaren finns har information skickats.', $payload['data']['message']);
 
-        $validator = new OpenApiValidator();
+        $this->validateRequest($request);
 
-        $validator->validateResponse(
+        $this->validateResponse(
             '/auth/login',
             'post',
             $response,
