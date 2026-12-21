@@ -19,7 +19,7 @@ class CurrentUserTest extends TestCase {
 
         self::assertSame(['Admin', 'Leader'], $currentUser->getRoles());
 
-        self::assertEquals([Permission::READ, Permission::CREATE], $currentUser->getPermissions());
+        self::assertEquals([Permission::USER_READ, Permission::USER_CREATE], $currentUser->getPermissions());
     }
 
     public function testHasRoleReturnsTrueForAssignedRole() : void {
@@ -37,13 +37,13 @@ class CurrentUserTest extends TestCase {
     public function testHasPermissionReturnsTrueForAssignedPermission() : void {
         $currentUser = $this->createCurrentUser();
 
-        self::assertTrue($currentUser->hasPermission(Permission::READ));
+        self::assertTrue($currentUser->hasPermission(Permission::USER_READ));
     }
 
     public function testHasPermissionReturnsFalseForMissingPermission() : void {
         $currentUser = $this->createCurrentUser();
 
-        self::assertFalse($currentUser->hasPermission(Permission::DELETE));
+        self::assertFalse($currentUser->hasPermission(Permission::USER_DELETE));
     }
 
     public function testAllowsEmptyRolesAndPermissions() : void {

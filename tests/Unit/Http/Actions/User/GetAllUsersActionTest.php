@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Http\Actions\User;
 
 use App\Application\Handlers\User\GetUserHandler;
+use App\Application\Security\CurrentUser;
 use App\Domain\DataTransportObjects\User\UserDTO;
 use App\Domain\Entities\User;
+use App\Domain\Enums\Permission;
+use App\Domain\Exception\ForbiddenException;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\UserId;
@@ -51,8 +54,15 @@ final class GetAllUsersActionTest extends TestCase {
 
         $action = new GetAllUsersAction($logger, $handler);
 
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            [],
+            [Permission::USER_READ->value],
+        );
+
         $request = (new ServerRequestFactory())
-            ->createServerRequest('GET', '/users');
+            ->createServerRequest('GET', '/users')
+            ->withAttribute('currentUser', $currentUser);
 
         $response = (new ResponseFactory())->createResponse();
 
@@ -70,6 +80,75 @@ final class GetAllUsersActionTest extends TestCase {
 
         self::assertSame('a@test.com', $payload['data'][0]['email']);
         self::assertSame('b@test.com', $payload['data'][1]['email']);
+    }
+    public function testAllowsUserWithReadPermission(): void
+    {
+        $handler = $this->createMock(GetUserHandler::class);
+
+        $handler
+            ->expects($this->once())
+            ->method('getAll')
+            ->willReturn([]);
+
+        $action = new GetAllUsersAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            [],
+            [Permission::USER_READ->value],
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/users')
+            ->withAttribute('currentUser', $currentUser);
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $result = $action($request, $response, []);
+
+        self::assertSame(200, $result->getStatusCode());
+
+        $payload = json_decode(
+            (string) $result->getBody(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        self::assertSame([], $payload['data']);
+
+    }
+    public function testThrowsForbiddenWithoutReadPermission(): void
+    {
+        $handler = $this->createMock(GetUserHandler::class);
+
+        $handler
+            ->expects($this->never())
+            ->method('getAll');
+
+        $action = new GetAllUsersAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            [],
+            [],
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/users')
+            ->withAttribute('currentUser', $currentUser);
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(ForbiddenException::class);
+
+        $action($request, $response, []);
     }
 
     /**

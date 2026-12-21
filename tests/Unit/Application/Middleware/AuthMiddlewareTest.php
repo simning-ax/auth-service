@@ -38,7 +38,7 @@ class AuthMiddlewareTest extends TestCase {
                     self::assertInstanceOf(CurrentUser::class, $currentUser);
                     self::assertSame('550e8400-e29b-41d4-a716-446655440000', $currentUser->getUserId()->toString());
                     self::assertSame(['Admin', 'Leader'], $currentUser->getRoles());
-                    self::assertSame([Permission::READ, Permission::CREATE], $currentUser->getPermissions());
+                    self::assertSame([Permission::USER_READ, Permission::USER_CREATE], $currentUser->getPermissions());
 
                     return $response;
                 },

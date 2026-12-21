@@ -7,6 +7,8 @@ namespace App\Http\Actions\User;
 use App\Application\Commands\User\CreateUserCommand;
 use App\Application\Handlers\User\CreateUserHandler;
 use App\Application\Validators\CreateUserRequestValidator;
+use App\Domain\Enums\Permission;
+use App\Domain\Exception\ForbiddenException;
 use App\Domain\Exception\UserAlreadyExistsException;
 use App\Domain\Exception\ValidationException;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -30,6 +32,14 @@ class CreateUserAction extends UserAction {
         }
 
         $userCommand = CreateUserCommand::fromRequest($data);
+
+        $currentUser = $this->getCurrentUser();
+
+        if (!$currentUser || !$currentUser->hasPermission(Permission::USER_CREATE)) {
+            throw new ForbiddenException(
+                'Saknar behörighet att skapa användare',
+            );
+        }
 
         $dto = $this->handler->handle($userCommand);
 
