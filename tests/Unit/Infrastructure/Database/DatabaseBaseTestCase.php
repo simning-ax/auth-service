@@ -15,7 +15,7 @@ abstract class DatabaseBaseTestCase extends TestCase {
     protected function setUp() : void {
         $this->connection = DriverManager::getConnection([
             'driver' => 'pdo_mysql',
-            'host' => 'localhost',
+            'host' => '127.0.0.1',
             'port' => 3307,
             'user' => 'root',
             'password' => '',
