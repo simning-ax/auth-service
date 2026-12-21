@@ -104,8 +104,8 @@ final class CreateUserEndpointTest extends BaseApiTestCases {
             $response,
         );
     }
-    public function testReturns401WithoutAuthentication(): void
-    {
+
+    public function testReturns401WithoutAuthentication() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest(
                 'POST',
@@ -120,7 +120,7 @@ final class CreateUserEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 

@@ -33,7 +33,7 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
                 'description' => 'Regular user',
                 'created_at' => '2026-06-10 10:00:00',
                 'updated_at' => null,
-           ],
+            ],
         ]);
 
         $this->seed('user_roles', [
@@ -213,8 +213,8 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
             $response,
         );
     }
-    public function testReturns401WithoutAuthentication(): void
-    {
+
+    public function testReturns401WithoutAuthentication() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest(
                 'PUT',
@@ -229,7 +229,7 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 

@@ -9,6 +9,101 @@ use Tests\Integration\BaseApiTestCases;
 use Tests\Integration\OpenApi\OpenApiValidator;
 
 final class GetRoleUsersEndpointTest extends BaseApiTestCases {
+    public function testReturns200WhenRequestIsValid() : void {
+        $request = new ServerRequestFactory()
+            ->createServerRequest('GET', '/roles/22222222-2222-2222-2222-222222222222/users')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
+
+        $response = $this->app->handle($request);
+
+        $content = (json_decode((string)$response->getBody(), true));
+        self::assertSame(200, $response->getStatusCode());
+        self::assertCount(1, $content['data']);
+
+
+        $this->validateRequest($request);
+        $this->validateResponse(
+            '/roles/{id}/users',
+            'get',
+            $response,
+        );
+    }
+
+    public function testReturns404WhenRoleDoesNotExist() : void {
+        $request = new ServerRequestFactory()
+            ->createServerRequest('GET', '/roles/33333333-3333-3333-3333-333333333333/users')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(404, $response->getStatusCode());
+
+        $validator = new OpenApiValidator();
+
+        $validator->validateResponse(
+            '/roles/{id}/users',
+            'get',
+            $response,
+        );
+
+    }
+
+    public function testReturns400WithInvalidId() : void {
+        $request = new ServerRequestFactory()
+            ->createServerRequest('GET', '/roles/11111111/users')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(400, $response->getStatusCode());
+
+        $validator = new OpenApiValidator();
+
+        $validator->validateResponse(
+            '/roles/{id}/users',
+            'get',
+            $response,
+        );
+    }
+
+    public function testReturns401WithoutAuthentication() : void {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'GET',
+                '/roles/11111111-1111-1111-1111-111111111111/users',
+            );
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(
+            401,
+            $response->getStatusCode(),
+        );
+
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            401,
+            $payload['statusCode'],
+        );
+
+        self::assertSame(
+            'UnauthorizedException',
+            $payload['error']['type'],
+        );
+
+        $this->validateResponse(
+            '/roles/{roleId}/users',
+            'get',
+            $response,
+        );
+    }
+
     protected function setUp() : void {
         parent::setUp();
 
@@ -50,102 +145,4 @@ final class GetRoleUsersEndpointTest extends BaseApiTestCases {
             ],
         ]);
     }
-    public function testReturns200WhenRequestIsValid() : void {
-        $request = new ServerRequestFactory()
-            ->createServerRequest('GET', '/roles/22222222-2222-2222-2222-222222222222/users')
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
-        ;
-
-        $response = $this->app->handle($request);
-
-        $content = (json_decode((string)$response->getBody(), true));
-        self::assertSame(200, $response->getStatusCode());
-        self::assertCount(1, $content['data']);
-
-
-        $this->validateRequest($request);
-        $this->validateResponse(
-            '/roles/{id}/users',
-            'get',
-            $response,
-        );
-    }
-
-    public function testReturns404WhenRoleDoesNotExist() : void {
-        $request = new ServerRequestFactory()
-            ->createServerRequest('GET', '/roles/33333333-3333-3333-3333-333333333333/users')
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
-        ;
-
-        $response = $this->app->handle($request);
-
-        self::assertSame(404, $response->getStatusCode());
-
-        $validator = new OpenApiValidator();
-
-        $validator->validateResponse(
-            '/roles/{id}/users',
-            'get',
-            $response,
-        );
-
-    }
-
-    public function testReturns400WithInvalidId() : void {
-        $request = new ServerRequestFactory()
-            ->createServerRequest('GET', '/roles/11111111/users')
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
-        ;
-
-        $response = $this->app->handle($request);
-
-        self::assertSame(400, $response->getStatusCode());
-
-        $validator = new OpenApiValidator();
-
-        $validator->validateResponse(
-            '/roles/{id}/users',
-            'get',
-            $response,
-        );
-    }
-    public function testReturns401WithoutAuthentication(): void
-    {
-        $request = (new ServerRequestFactory())
-            ->createServerRequest(
-                'GET',
-                '/roles/11111111-1111-1111-1111-111111111111/users'
-            );
-
-        $response = $this->app->handle($request);
-
-        self::assertSame(
-            401,
-            $response->getStatusCode(),
-        );
-
-        $payload = json_decode(
-            (string) $response->getBody(),
-            true,
-        );
-
-        self::assertIsArray($payload);
-
-        self::assertSame(
-            401,
-            $payload['statusCode'],
-        );
-
-        self::assertSame(
-            'UnauthorizedException',
-            $payload['error']['type'],
-        );
-
-        $this->validateResponse(
-            '/roles/{roleId}/users',
-            'get',
-            $response,
-        );
-    }
-
 }

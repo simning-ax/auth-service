@@ -32,8 +32,7 @@ final class PermanentlyDeleteUserEndpointTest extends BaseApiTestCases {
 
         $request = new ServerRequestFactory()
             ->createServerRequest('DELETE', '/users/550e8400-e29b-41d4-a716-446655440000/permanent')
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
-        ;
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
 
         $response = $this->app->handle($request);
 
@@ -71,8 +70,7 @@ final class PermanentlyDeleteUserEndpointTest extends BaseApiTestCases {
 
         $request = new ServerRequestFactory()
             ->createServerRequest('DELETE', '/users/550e8400-e29b-41d4-a716-446655440000/permanent')
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
-        ;
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
 
         $response = $this->app->handle($request);
 
@@ -89,8 +87,8 @@ final class PermanentlyDeleteUserEndpointTest extends BaseApiTestCases {
             $response,
         );
     }
-    public function testReturns401WithoutAuthentication(): void
-    {
+
+    public function testReturns401WithoutAuthentication() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest('DELETE', '/users/550e8400-e29b-41d4-a716-446655440000/permanent');
 
@@ -102,7 +100,7 @@ final class PermanentlyDeleteUserEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 

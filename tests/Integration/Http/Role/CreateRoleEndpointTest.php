@@ -17,7 +17,7 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
             'adminLevel' => 1,
         ];
 
-         $request = (new ServerRequestFactory())
+        $request = (new ServerRequestFactory())
             ->createServerRequest('POST', '/roles')
             ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withHeader('Content-Type', 'application/json');
@@ -101,8 +101,8 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
             $response,
         );
     }
-    public function testReturns401WithoutAuthentication(): void
-    {
+
+    public function testReturns401WithoutAuthentication() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest(
                 'POST',
@@ -117,7 +117,7 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 

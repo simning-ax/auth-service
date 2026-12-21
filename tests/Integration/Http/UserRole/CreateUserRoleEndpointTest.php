@@ -84,12 +84,12 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
             $response,
         );
     }
-    public function testReturns401WithoutAuthentication(): void
-    {
+
+    public function testReturns401WithoutAuthentication() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest(
                 'POST',
-                '/users/11111111/roles'
+                '/users/11111111/roles',
             );
 
         $response = $this->app->handle($request);
@@ -100,7 +100,7 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 
@@ -122,6 +122,7 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
             $response,
         );
     }
+
     protected function setUp() : void {
         parent::setUp();
 

@@ -35,8 +35,7 @@ final class DeleteUserEndpointTest extends BaseApiTestCases {
                 'DELETE',
                 '/users/550e8400-e29b-41d4-a716-446655440000',
             )
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
-        ;
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
 
         $response = $this->app->handle($request);
 
@@ -77,19 +76,18 @@ final class DeleteUserEndpointTest extends BaseApiTestCases {
                 'DELETE',
                 '/users/550e8400-e29b-41d4-a716-446655440000',
             )
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
-        ;
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
 
         $response = $this->app->handle($request);
 
-        self::assertSame(404, $response->getStatusCode(), );
+        self::assertSame(404, $response->getStatusCode());
 
         $validator = new OpenApiValidator();
 
-        $validator->validateResponse('/users/{id}', 'delete', $response, );
+        $validator->validateResponse('/users/{id}', 'delete', $response);
     }
-    public function testReturns401WithoutAuthentication(): void
-    {
+
+    public function testReturns401WithoutAuthentication() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest(
                 'DELETE',
@@ -104,7 +102,7 @@ final class DeleteUserEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 
