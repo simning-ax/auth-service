@@ -58,6 +58,7 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('PUT', '/users/550e8400-e29b-41d4-a716-446655440000')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withHeader('Content-Type', 'application/json');
 
         $request->getBody()->write(json_encode($requestBody, JSON_THROW_ON_ERROR));
@@ -97,6 +98,7 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
                 'PUT',
                 '/users/550e8400-e29b-41d4-a716-446655440001',
             )
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody([
                 'id' => '550e8400-e29b-41d4-a716-446655440001',
                 'email' => 'noone@example.com',
@@ -148,6 +150,7 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
                 'PUT',
                 '/users/22222222-2222-2222-2222-222222222222',
             )
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody([
                 'id' => '22222222-2222-2222-2222-222222222222',
                 'email' => 'existing@example.com',
@@ -190,6 +193,7 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
                 'PUT',
                 '/users/550e8400-e29b-41d4-a716-446655440000',
             )
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody([
                 'id' => '550e8400-e29b-41d4-a716-446655440000',
                 'email' => 'invalid-email',

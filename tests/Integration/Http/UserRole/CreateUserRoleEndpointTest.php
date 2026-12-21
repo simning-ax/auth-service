@@ -18,6 +18,7 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
 
         $request = new ServerRequestFactory()
             ->createServerRequest('POST', '/users/11111111-1111-1111-1111-111111111111/roles')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withHeader('Content-Type', 'application/json');
 
         $request->getBody()->write(
@@ -46,6 +47,7 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
 
         $request = new ServerRequestFactory()
             ->createServerRequest('POST', '/users/11111111-1111-1111-1111-111111111112/roles')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody($requestBody);
 
         $response = $this->app->handle($request);
@@ -69,6 +71,7 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
 
         $request = new ServerRequestFactory()
             ->createServerRequest('POST', '/users/11111111/roles')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody($requestBody);
 
         $response = $this->app->handle($request);

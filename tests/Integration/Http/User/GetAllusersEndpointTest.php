@@ -57,7 +57,9 @@ final class GetAllusersEndpointTest extends BaseApiTestCases {
         ]);
 
         $request = new ServerRequestFactory()
-            ->createServerRequest('GET', '/users');
+            ->createServerRequest('GET', '/users')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 
@@ -86,7 +88,9 @@ final class GetAllusersEndpointTest extends BaseApiTestCases {
         $this->loadSchema('users');
 
         $request = (new ServerRequestFactory())
-            ->createServerRequest('GET', '/users');
+            ->createServerRequest('GET', '/users')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 

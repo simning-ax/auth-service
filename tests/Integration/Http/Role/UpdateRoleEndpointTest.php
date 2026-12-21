@@ -36,6 +36,7 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('PUT', '/roles/550e8400-e29b-41d4-a716-446655440000')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withHeader('Content-Type', 'application/json');
 
         $request->getBody()->write(json_encode($requestBody, JSON_THROW_ON_ERROR));
@@ -74,6 +75,7 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
                 'PUT',
                 '/roles/550e8400-e29b-41d4-a716-446655440001',
             )
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody([
                 'id' => '550e8400-e29b-41d4-a716-446655440001',
                 'name' => 'New role',
@@ -120,6 +122,7 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
                 'PUT',
                 '/roles/22222222-2222-2222-2222-222222222222',
             )
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody([
                 'id' => '22222222-2222-2222-2222-222222222222',
                 'name' => 'Existing role',
@@ -158,6 +161,7 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
                 'PUT',
                 '/roles/550e8400-e29b-41d4-a716-446655440000',
             )
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody([
                 'id' => '550e8400-e29b-41d4-a716-446655440000',
                 'name' => 'Invalid Role',

@@ -24,6 +24,7 @@ final class CreateUserEndpointTest extends BaseApiTestCases {
 
         $request = new ServerRequestFactory()
             ->createServerRequest('POST', '/users')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withHeader('Content-Type', 'application/json');
 
         $request->getBody()->write(json_encode($requestBody, JSON_THROW_ON_ERROR));
@@ -60,6 +61,7 @@ final class CreateUserEndpointTest extends BaseApiTestCases {
 
         $request = new ServerRequestFactory()
             ->createServerRequest('POST', '/users')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody([
                 'email' => 'test@example.com',
                 'firstName' => 'User',
@@ -84,6 +86,7 @@ final class CreateUserEndpointTest extends BaseApiTestCases {
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('POST', '/users')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
             ->withParsedBody([
                 'email' => 'invalid-email',
                 'firstName' => '',

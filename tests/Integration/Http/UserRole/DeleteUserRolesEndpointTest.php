@@ -13,7 +13,8 @@ final class DeleteUserRolesEndpointTest extends BaseApiTestCases {
         $validator = new OpenApiValidator();
 
         $request = new ServerRequestFactory()
-            ->createServerRequest('DELETE', '/users/11111111-1111-1111-1111-111111111111/roles/22222222-2222-2222-2222-222222222222');
+            ->createServerRequest('DELETE', '/users/11111111-1111-1111-1111-111111111111/roles/22222222-2222-2222-2222-222222222222')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
 
         $validator->validateRequest($request);
 
@@ -31,7 +32,9 @@ final class DeleteUserRolesEndpointTest extends BaseApiTestCases {
 
     public function testReturns404WhenUserDoesNotExist() : void {
         $request = new ServerRequestFactory()
-            ->createServerRequest('DELETE', '/users/11111111-1111-1111-1111-111111111113/roles/22222222-2222-2222-2222-222222222222');
+            ->createServerRequest('DELETE', '/users/11111111-1111-1111-1111-111111111113/roles/22222222-2222-2222-2222-222222222222')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 
@@ -49,7 +52,9 @@ final class DeleteUserRolesEndpointTest extends BaseApiTestCases {
 
     public function testReturns404WhenRoleDoesNotExist() : void {
         $request = new ServerRequestFactory()
-            ->createServerRequest('DELETE', '/users/11111111-1111-1111-1111-111111111111/roles/33333333-3333-3333-3333-333333333333');
+            ->createServerRequest('DELETE', '/users/11111111-1111-1111-1111-111111111111/roles/33333333-3333-3333-3333-333333333333')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 
@@ -67,7 +72,9 @@ final class DeleteUserRolesEndpointTest extends BaseApiTestCases {
 
     public function testReturns404WhenRecordDoesNotExist() : void {
         $request = new ServerRequestFactory()
-            ->createServerRequest('DELETE', '/users/11111111-1111-1111-1111-111111111114/roles/44444444-4444-4444-4444-444444444444');
+            ->createServerRequest('DELETE', '/users/11111111-1111-1111-1111-111111111114/roles/44444444-4444-4444-4444-444444444444')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 
@@ -85,7 +92,9 @@ final class DeleteUserRolesEndpointTest extends BaseApiTestCases {
 
     public function testReturns400WithInvalidId() : void {
         $request = new ServerRequestFactory()
-            ->createServerRequest('DELETE', '/users/11111111/roles/22222222-2222-2222-2222-222222222222');
+            ->createServerRequest('DELETE', '/users/11111111/roles/22222222-2222-2222-2222-222222222222')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 

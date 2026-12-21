@@ -31,7 +31,9 @@ final class PermanentlyDeleteUserEndpointTest extends BaseApiTestCases {
         ]);
 
         $request = new ServerRequestFactory()
-            ->createServerRequest('DELETE', '/users/550e8400-e29b-41d4-a716-446655440000/permanent');
+            ->createServerRequest('DELETE', '/users/550e8400-e29b-41d4-a716-446655440000/permanent')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 
@@ -69,7 +71,9 @@ final class PermanentlyDeleteUserEndpointTest extends BaseApiTestCases {
         $this->loadSchema('user_roles');
 
         $request = new ServerRequestFactory()
-            ->createServerRequest('DELETE', '/users/550e8400-e29b-41d4-a716-446655440000/permanent');
+            ->createServerRequest('DELETE', '/users/550e8400-e29b-41d4-a716-446655440000/permanent')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 

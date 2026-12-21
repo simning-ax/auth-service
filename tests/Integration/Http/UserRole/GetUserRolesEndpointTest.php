@@ -13,7 +13,9 @@ final class GetUserRolesEndpointTest extends BaseApiTestCases {
         $validator = new OpenApiValidator();
 
         $request = new ServerRequestFactory()
-            ->createServerRequest('GET', '/users/11111111-1111-1111-1111-111111111111/roles');
+            ->createServerRequest('GET', '/users/11111111-1111-1111-1111-111111111111/roles')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $validator->validateRequest($request);
 
@@ -32,7 +34,9 @@ final class GetUserRolesEndpointTest extends BaseApiTestCases {
 
     public function testReturns404WhenUserDoesNotExist() : void {
         $request = new ServerRequestFactory()
-            ->createServerRequest('GET', '/users/11111111-1111-1111-1111-111111111113/roles');
+            ->createServerRequest('GET', '/users/11111111-1111-1111-1111-111111111113/roles')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 
@@ -50,7 +54,9 @@ final class GetUserRolesEndpointTest extends BaseApiTestCases {
 
     public function testReturns400WithInvalidId() : void {
         $request = new ServerRequestFactory()
-            ->createServerRequest('GET', '/users/11111111/roles');
+            ->createServerRequest('GET', '/users/11111111/roles')
+            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+        ;
 
         $response = $this->app->handle($request);
 
