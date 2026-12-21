@@ -25,15 +25,13 @@ final class DeleteUserHandlerTest extends TestCase {
             ->method('softDelete')
             ->with($userId);
 
-        $userRoleRepository = $this->createMock(UserRoleRepository::class);
-
         $deleteUserRoleHandler = $this->createMock(DeleteUserRoleHandler::class);
         $deleteUserRoleHandler
             ->expects($this->once())
             ->method('deleteAll')
             ->with($userId);
 
-        $handler = new DeleteUserHandler($repository, $userRoleRepository, $deleteUserRoleHandler);
+        $handler = new DeleteUserHandler($repository, $deleteUserRoleHandler);
 
         $handler->softDelete($userId);
     }
@@ -54,15 +52,13 @@ final class DeleteUserHandlerTest extends TestCase {
             ->method('softDelete')
             ->willThrowException(new NotFoundException('User not found'));
 
-        $userRoleRepository = $this->createMock(UserRoleRepository::class);
-
         $deleteUserRoleHandler = $this->createMock(DeleteUserRoleHandler::class);
         $deleteUserRoleHandler
             ->expects($this->once())
             ->method('deleteAll')
             ->with($userId);
 
-        $handler = new DeleteUserHandler($repository, $userRoleRepository, $deleteUserRoleHandler);
+        $handler = new DeleteUserHandler($repository, $deleteUserRoleHandler);
 
         $this->expectException(NotFoundException::class);
 
@@ -81,15 +77,13 @@ final class DeleteUserHandlerTest extends TestCase {
             ->method('remove')
             ->with($userId);
 
-        $userRoleRepository = $this->createMock(UserRoleRepository::class);
-
         $deleteUserRoleHandler = $this->createMock(DeleteUserRoleHandler::class);
         $deleteUserRoleHandler
             ->expects($this->once())
             ->method('deleteAll')
             ->with($userId);
 
-        $handler = new DeleteUserHandler($repository, $userRoleRepository, $deleteUserRoleHandler);
+        $handler = new DeleteUserHandler($repository, $deleteUserRoleHandler);
 
         $handler->removeUser($userId);
     }
@@ -107,8 +101,6 @@ final class DeleteUserHandlerTest extends TestCase {
             ->with($userId)
             ->willThrowException(new NotFoundException('User not found'));
 
-        $userRoleRepository = $this->createMock(UserRoleRepository::class);
-
         $deleteUserRoleHandler = $this->createMock(DeleteUserRoleHandler::class);
         $deleteUserRoleHandler
             ->expects($this->once())
@@ -120,7 +112,7 @@ final class DeleteUserHandlerTest extends TestCase {
         $repository->expects(self::never())
             ->method('commit');
 
-        $handler = new DeleteUserHandler($repository, $userRoleRepository, $deleteUserRoleHandler);
+        $handler = new DeleteUserHandler($repository, $deleteUserRoleHandler);
 
         $this->expectException(NotFoundException::class);
 

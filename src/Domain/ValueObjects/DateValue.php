@@ -14,17 +14,18 @@ final class DateValue implements JsonSerializable {
     public function __construct(string $value) {
         $clean = trim($value);
 
+        $date=DateTimeImmutable::createFromFormat('Y-m-d', $clean);
         // Kontrollera format (YYYY-MM-DD)
-        if (!DateTimeImmutable::createFromFormat('Y-m-d', $clean)) {
+        if (!$date) {
             throw new InvalidArgumentException("Invalid date format: {$value}");
         }
 
         // Kontrollera att datumet faktiskt existerar
-        if (DateTimeImmutable::createFromFormat('Y-m-d', $clean)->format('Y-m-d') !== $clean) {
+        if ($date->format('Y-m-d') !== $clean) {
             throw new InvalidArgumentException("Invalid date: {$value}");
         }
 
-        $this->value = DateTimeImmutable::createFromFormat('Y-m-d', $clean);
+        $this->value = $date;
     }
 
     public static function fromString(string $value) : self {

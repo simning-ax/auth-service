@@ -14,7 +14,6 @@ use App\Domain\ValueObjects\UserId;
 class DeleteUserHandler extends UserHandler {
     public function __construct(
         UserRepository $repository,
-        UserRoleRepository $userRoleRepository,
         private DeleteUserRoleHandler $deleteUserRoleHandler,
     ) {
         parent::__construct($repository);
