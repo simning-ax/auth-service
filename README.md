@@ -1,354 +1,277 @@
 # 🔐 Auth Service
 
-Auth Service ansvarar för autentisering, sessionshantering och användarhantering i plattformen.
+Auth Service hanterar identiteter, användare, roller och lösenordslös autentisering för simning.ax-plattformen. Tjänsten är byggd med Slim 4 och används av webbklienter och andra mikrotjänster via Gateway Service.
 
-Tjänsten är en central del av mikrotjänstarkitekturen och används av klienter som Admin UI, Web UI och PWA:er samt av
-övriga backend‑tjänster via Gateway Service.
+> **Status:** Inloggning med engångskod (OTC), JWT access tokens, stateless refresh tokens och utloggning är implementerade. Magic Links, TOTP och fullständig åtkomstkontroll för administrativa endpoints återstår.
 
-## 📌 Översikt
+## Funktioner
 
-Auth Service hanterar två huvudområden:
+- Användarhantering: skapa, lista, hämta, uppdatera, soft delete och permanent borttagning.
+- Rollhantering och tilldelning/borttagning av användarroller.
+- Synkronisering av rollen `Leader` med Group Service.
+- Lösenordslös inloggning med **One-Time Code (OTC)** via e-post.
+- JWT access tokens signerade med **HS256**.
+- Stateless JWT refresh tokens i **Secure, HttpOnly, SameSite=Strict**-cookie.
+- Utloggning genom att radera refresh-token-cookien.
+- Hälsostatus via `GET /health`.
+- OpenAPI-kontrakt, enhets- och integrationstester samt CI-kontroller.
 
-1. **Autentisering och sessioner**
-2. **Användare, roller och rättigheter**
+## Arkitektur och ansvar
 
-Tjänsten fungerar som plattformens källa för identitet, inloggning och behörighetsinformation.
+- **Auth Service** äger användare, roller, inloggningsflöden och utfärdande av tokens.
+- **Gateway Service** är den publika ingången och ska verifiera access-token, routa anrop och vidarebefordra betrodd identitetsinformation.
+- **Domäntjänster** äger sina egna data och tillämpar relevanta behörighetsregler. De får inte läsa Auth Services databas direkt.
+- Auth Services administrativa endpoints behöver skyddas med autentisering och lämpliga rättighetskontroller. Detta är separat arbete och ska inte betraktas som färdigt bara för att JWT utfärdas.
 
-## 🔑 Autentisering
+Tjänsten använder ett action-baserat Slim-mönster med tunna HTTP Actions, Commands, Handlers, domänobjekt, repository-interface och DBAL-implementationer.
 
-Auth Service hanterar:
+## Autentisering
 
-- Passwordless login
-    - Magic link
-    - One-time password / engångskod
-- Utfärdande av JWT access tokens
-- Hantering av refresh tokens via httpOnly cookies
-- Token rotation
-- Verifiering av inloggad användare
-- Utloggning och invalidering av sessioner
+### 1. Begär engångskod
 
-### Autentiseringsflöde
+`POST /auth/login`
 
-1. Användaren begär inloggning med e-postadress.
-2. Auth Service skapar en engångskod eller magic link.
-3. Användaren verifierar inloggningen.
-4. Auth Service utfärdar:
-    - JWT access token
-    - Refresh token som httpOnly cookie
-5. Klienten skickar access token vid skyddade anrop.
-6. Access token kan roteras automatiskt vid svar från API:et.
+```json
+{
+  "email": "test@example.com"
+}
+```
 
-## 👥 Användarhantering
+Vid en existerande användare skapas en sexsiffrig kod med begränsad giltighetstid, dess SHA-256-hash sparas i `one_time_codes` och koden skickas via `MailService`.
 
-Auth Service ansvarar också för administration av användare i plattformen.
+Svaret avslöjar inte om e-postadressen finns:
 
-Det omfattar bland annat:
+```json
+{
+  "statusCode": 200,
+  "data": {
+    "message": "Om användaren finns har information skickats."
+  }
+}
+```
 
-- Skapa användare
-- Visa användare
-- Lista användare
-- Uppdatera användarinformation
-- Aktivera/inaktivera användare
-- Radera användare (soft delete)
-- Koppla användare till roller
-- Hantera användarens behörigheter via roller och rättigheter
+### 2. Verifiera engångskod
 
-Användarhanteringen används framför allt av administrativa gränssnitt, men informationen kan även användas av andra
-tjänster för behörighetskontroll.
+`POST /auth/verify`
 
-## 🛡️ Roller och rättigheter
+```json
+{
+  "email": "test@example.com",
+  "code": "123456"
+}
+```
 
-Auth Service ansvarar för plattformens grundläggande behörighetsmodell.
+Vid godkänd kod markeras den som använd. Svaret innehåller access-token och användardata:
 
-### Roller
+```json
+{
+  "statusCode": 200,
+  "data": {
+    "accessToken": "<jwt-access-token>",
+    "user": {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "email": "test@example.com",
+      "firstName": "User",
+      "lastName": "Name",
+      "roles": []
+    }
+  }
+}
+```
 
-En roll beskriver en uppsättning rättigheter som kan tilldelas en användare.
+*Exemplet visar relevanta fält; det faktiska User-schemat innehåller även tidsstämplar.*
 
-Exempel på roller kan vara:
+Refresh-token returneras **inte i JSON** utan sätts i en HTTP-cookie:
 
-- `admin`
-- `trainer`
-- `official`
-- `user`
+```http
+Set-Cookie: refreshToken=<jwt-refresh-token>; Path=/auth/refresh; HttpOnly; Secure; SameSite=Strict
+```
 
-Exakta roller definieras i plattformens domänmodell och OpenAPI-kontrakt.
+### 3. Förnya tokens
 
-### Rättigheter
+`POST /auth/refresh`
 
-Rättigheter beskriver vad en användare får göra i systemet.
+Ingen JSON-body behövs. Webbläsaren skickar cookien till rätt sökväg. Endpointen verifierar tokenens signatur, giltighet och `type=refresh`, hämtar aktuell användare och roller samt utfärdar ny access-token och en ny refresh-cookie.
 
-Exempel på rättigheter kan vara:
+**Viktigt:** Lösningen är stateless. En ny refresh-token utfärdas vid varje anrop, men den tidigare tokenen återkallas inte på serversidan och kan användas fram till sin utgångstid.
 
-- Läsa användare
-- Skapa användare
-- Uppdatera användare
-- Hantera roller
-- Administrera tävlingar
-- Läsa resultat
-- Registrera tider
+### 4. Logga ut
 
-Roller används för att gruppera rättigheter och göra behörighetsstyrningen enklare att administrera.
+`DELETE /auth/refresh`
 
-### Behörighetskontroll
+Svaret raderar webbläsarens refresh-cookie med `Max-Age=0` och samma cookie-path. Klienten ska också radera sin access-token. Utloggning återkallar **inte** redan utfärdade stateless JWT:er.
 
-Auth Service kan användas för att:
+### Säkerhetsprinciper
 
-- Validera vem användaren är
-- Exponera användarens roller och rättigheter
-- Tillhandahålla claims i JWT
-- Ge andra tjänster underlag för åtkomstkontroll
+- Engångskoder sparas som hash, aldrig i klartext.
+- Access-token används som `Authorization: Bearer <token>` mot Gateway Service.
+- Refresh-token ska inte sparas i `localStorage` eller exponeras för JavaScript.
+- `Secure` kräver HTTPS i normal drift; lokal HTTP-testning kan behöva anpassad uppsättning.
+- Cookiebaserade anrop kräver en genomtänkt CSRF- och origin-policy. `SameSite=Strict` är ett skydd men ersätter inte alla andra kontroller.
+- Tokens och engångskoder ska inte loggas i produktionsmiljö. `AppLogMailService` är endast avsedd för utveckling/test.
+- Begränsning av inloggningsförsök, utskick och verifieringsförsök är viktig innan publik driftsättning.
 
-Övriga mikrotjänster ansvarar för sin egen domänlogik, men kan basera sina behörighetsbeslut på information från Auth
-Service.
+## Användare och roller
 
-## 🧩 Teknisk kontext
+API:et omfattar bland annat:
 
-Auth Service följer plattformens gemensamma backend‑stack:
+| Metod | Sökväg | Funktion |
+|---|---|---|
+| GET | `/users` | Lista användare |
+| POST | `/users` | Skapa användare |
+| GET | `/users/{id}` | Hämta användare |
+| PUT | `/users/{id}` | Uppdatera användare |
+| DELETE | `/users/{id}` | Soft delete |
+| DELETE | `/users/{id}/permanent` | Permanent borttagning |
+| GET/POST | `/roles` | Lista/skapa roller |
+| GET/PUT/DELETE | `/roles/{id}` | Hämta/ändra/ta bort roll |
+| GET/POST | `/users/{id}/roles` | Lista/tilldela roller |
+| DELETE | `/users/{id}/roles/{roleId}` | Ta bort rolltilldelning |
+| GET | `/roles/{id}/users` | Lista användare med roll |
 
-- Slim 4
-- PHP-DI
-- Doctrine DBAL
-- OpenAPI-specifikation
-- Docker / Docker Compose
-- Traefik
+Roller har bland annat `adminLevel` för administrativ delegering. Regler som hindrar användare från att höja sin egen nivå måste tillämpas i behörighetslagret.
+
+När rollen `Leader` tilldelas eller tas bort synkroniseras motsvarande användare med Group Service. Vid misslyckad synkronisering avbryts den lokala rolländringen och ett fel returneras. Observera att en lokal databastransaktion inte ensam kan garantera atomisk rollback över två tjänsters databaser.
+
+## Teknikstack
+
+- PHP 8.5, Slim 4 och PHP-DI
+- Doctrine DBAL och Phinx
 - MariaDB
-- GitHub Actions för CI/CD
+- `firebase/php-jwt` (HS256)
+- Symfony Mailer och Mailpit
+- Monolog
+- Docker Compose
+- PHPUnit, PHPStan, PHP-CS-Fixer och GrumPHP
+- OpenAPI 3.0.3 och kontraktstester
 
-All kommunikation sker via tydliga API-kontrakt och varje tjänst har ett eget `openapi.yaml`.
+## Lokal utveckling
 
-## 🚀 Kom igång med lokal utvecklingsmiljö
+### Förutsättningar
 
-### 1. Förutsättningar
+- Git
+- Docker med Docker Compose
+- Composer för arbete utanför containern (valfritt)
+- Tillgänglig MariaDB på värddatorn, med databas och användare för tjänsten
 
-Installera:
-
-* Git
-* Docker
-* Docker Compose
-* PHP/Composer, om tjänsten även ska köras utanför container
-* Node.js, om OpenAPI-generering eller frontend-typer ska köras lokalt
-
-### 2. Klona repo
+### Klona och konfigurera
 
 ```bash
 git clone <repo-url>
 cd auth-service
 ```
 
-### 3. Skapa lokal miljöfil
+Konfigurera projektets `.env` och motsvarande `.env.*`-filer. `.env` är referens för konfigurationsnycklar och integrationstesterna kontrollerar att filerna har samma nycklar.
 
-Kopiera exempelkonfigurationen:
+Exempel på relevanta inställningar (anpassa till din miljö):
 
-```bash
-cp .env.example .env
-```
-
-Kontrollera minst följande inställningar:
-
-```env
-APP_ENV=dev
-APP_DEBUG=true
-
-DB_HOST=mariadb
+```dotenv
+DB_HOST=host.docker.internal
 DB_PORT=3306
-DB_DATABASE=auth
-DB_USERNAME=auth
-DB_PASSWORD=auth
+DB_NAME=auth
+DB_USER=auth
+DB_PASSWORD=<lokalt-losenord>
 
-JWT_PRIVATE_KEY_PATH=/app/config/jwt/private.pem
-JWT_PUBLIC_KEY_PATH=/app/config/jwt/public.pem
-JWT_TTL=900
+JWT_SECRET=<slumpmassig-hemlighet>
+JWT_ISSUER=auth-service
+JWT_ACCESS_TOKEN_LIFETIME=900
+JWT_REFRESH_TOKEN_LIFETIME=2592000
 
-REFRESH_TOKEN_TTL=1209600
-COOKIE_SECURE=false
-COOKIE_HTTP_ONLY=true
-COOKIE_SAME_SITE=Lax
+MAIL_HOST=mailpit
+MAIL_PORT=1025
+MAIL_FROM_ADDRESS=noreply@example.com
+MAIL_FROM_NAME=Auth Service
 ```
 
-Värdena ovan är exempel och ska anpassas efter aktuell Docker Compose‑miljö.
+Generera en separat hemlighet för varje miljö, exempelvis med `openssl rand -hex 32`. Lägg aldrig verkliga hemligheter i Git.
 
-### 4. Starta tjänsten
+### Starta containrar
 
-Auth Service körs i Docker, men ansluter till en databas som körs direkt på hostmaskinen.
-
-Starta tjänsten med:
+Den aktuella utvecklingskonfigurationen använder `Dockerfile.dev`, monterar källkoden under `/var/www`, exponerar Auth Service på port 8080 och startar Mailpit.
 
 ```bash
-docker compose up --build
+docker compose up --build -d
+```
 
-### 5. Installera PHP-beroenden
+- Auth Service: `http://localhost:8080`
+- Mailpit webbgränssnitt: `http://localhost:8025`
+- Mailpit SMTP internt: `mailpit:1025`
 
-Om beroenden inte installeras automatiskt i Docker-bygget:
+Databasen körs på värddatorn och nås från containern via `host.docker.internal` i den aktuella utvecklingsuppsättningen.
+
+### Databasmigreringar
+
+Projektet använder **Phinx**. Kör migrationerna med projektets Phinx-konfiguration, exempelvis:
 
 ```bash
-docker compose exec auth-service composer install
+docker compose exec auth-service vendor/bin/phinx migrate
 ```
 
-### 6. Kör databasmigreringar
+Ange miljö/konfigurationsfil enligt projektets faktiska `phinx.php` vid behov.
+
+### Testa inloggning lokalt
+
+Begär en kod:
 
 ```bash
-docker compose exec auth-service php bin/console migrations:migrate
-```
-
-Om projektet inte använder `bin/console`, använd projektets aktuella migreringskommando.
-
-### 7. Skapa JWT-nycklar
-
-Om nycklar inte redan finns lokalt:
-
-```bash
-docker compose exec auth-service mkdir -p config/jwt
-
-docker compose exec auth-service openssl genrsa \
-  -out config/jwt/private.pem 4096
-
-docker compose exec auth-service openssl rsa \
-  -in config/jwt/private.pem \
-  -pubout \
-  -out config/jwt/public.pem
-```
-
-### 8. Åtkomst lokalt
-
-Auth Service exponeras normalt via Gateway Service, exempelvis:
-
-```text
-http://localhost/api/auth
-```
-
-Exakta URL:er styrs av Docker Compose och Traefik-konfigurationen.
-
-## 📄 OpenAPI
-
-Auth Service ska ha ett eget OpenAPI-kontrakt:
-
-```text
-openapi.yaml
-```
-
-OpenAPI-kontraktet beskriver bland annat:
-
-* Inloggning
-* Token-refresh
-* Utloggning
-* Verifiering av aktuell användare
-* CRUD för användare
-* Hantering av roller
-* Hantering av rättigheter
-* Koppling mellan användare och roller
-
-All utveckling ska utgå från API-kontraktet.
-
-## 🔁 Utvecklingsflöde
-
-Rekommenderat arbetsflöde:
-
-1. Uppdatera `openapi.yaml`
-2. Validera kontraktet
-3. Implementera endpoint
-4. Skriv tester
-5. Kör lokal verifiering
-6. Skapa pull request
-
-Eftersom plattformen är kontraktsstyrd ska OpenAPI uppdateras innan implementationen ändras.
-
-## 🧪 Test och verifiering
-
-### Begär inloggning
-
-```bash
-curl -X POST http://localhost/api/auth/login/request \
-  -H "Content-Type: application/json" \
+curl -X POST http://localhost:8080/auth/login \
+  -H 'Content-Type: application/json' \
   -d '{"email":"test@example.com"}'
 ```
 
-### Verifiera inloggning
+Öppna Mailpit på `http://localhost:8025`, läs koden och verifiera den:
 
 ```bash
-curl -X POST http://localhost/api/auth/login/verify \
-  -H "Content-Type: application/json" \
+curl -i -c cookies.txt -X POST http://localhost:8080/auth/verify \
+  -H 'Content-Type: application/json' \
   -d '{"email":"test@example.com","code":"123456"}'
 ```
 
-### Hämta aktuell användare
+Byt ut exempelkoden mot den kod som faktiskt skickades. `-c cookies.txt` sparar cookies som klienten accepterar. Vid lokal HTTP kan `Secure`-cookiebeteendet skilja sig mellan klienter; använd helst HTTPS för ett fullständigt cookie-test.
+
+Förnya sessionen (när cookien finns tillgänglig):
 
 ```bash
-curl http://localhost/api/auth/me \
-  -H "Authorization: Bearer <access-token>"
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/auth/refresh
 ```
 
-### Lista användare
+Logga ut:
 
 ```bash
-curl http://localhost/api/auth/users \
-  -H "Authorization: Bearer <access-token>"
+curl -i -b cookies.txt -X DELETE http://localhost:8080/auth/refresh
 ```
 
-### Skapa användare
+Radera även lokalt sparade access tokens i klienten.
+
+## OpenAPI och tester
+
+`openapi.yaml` beskriver endpoints, request-/responseformat, felmodeller och cookie-headers. Kontraktet ska hållas synkroniserat med implementationen.
+
+Exempel på lokala kontroller:
 
 ```bash
-curl -X POST http://localhost/api/auth/users \
-  -H "Authorization: Bearer <access-token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "new.user@example.com",
-    "displayName": "New User",
-    "roles": ["user"]
-  }'
+vendor/bin/phpunit
+vendor/bin/phpstan analyse
+vendor/bin/php-cs-fixer fix --dry-run --diff
+composer audit
 ```
 
-Endpointnamnen ovan är exempel och ska stämmas av mot `openapi.yaml`.
+GrumPHP kör kvalitetskontroller vid commit och CI kör testsviten vid push/PR. Bland integrationstesterna finns kontroller för OpenAPI-kontrakt och att `.env.*` innehåller samma konfigurationsnycklar som `.env`.
 
-## 🔒 Säkerhet
+Versionen definieras i `VERSION` och ska överensstämma med `info.version` i `openapi.yaml` enligt projektets versionskontroll. Releaser följer SemVer och publiceras via tjänstens releaseflöde.
 
-Auth Service ska hantera säkerhetskritisk logik på ett konsekvent sätt.
+## Hälsostatus
 
-Viktiga principer:
+`GET /health` returnerar HTTP 200 om endpointen kan exekveras. Svarspayloaden visar tjänstens tillstånd (`ok` eller `degraded`) och status för beroenden, exempelvis databasen.
 
-* Passwordless login, inga användarlösenord lagras
-* JWT används för kortlivade access tokens
-* Refresh tokens lagras som httpOnly cookies
-* Access tokens roteras vid behov
-* Roller och rättigheter hanteras centralt
-* Endast behöriga användare får administrera användare, roller och rättigheter
-* Domäntjänster ska inte själva skapa identiteter
-* Känsliga värden ska ligga i miljövariabler eller secrets, inte i källkod
+## Kvarstående arbete
 
-## 🧱 Ansvarsgränser
+- Magic Links som alternativ lösenordslös inloggning.
+- TOTP som andra faktor för Admin UI.
+- Skydd av administrativa endpoints med identitets- och behörighetskontroller i samspel med Gateway Service.
+- Verifiering av gatewayns JWT-hantering och betrodd vidarebefordran av identitetsinformation.
+- Ytterligare härdning av autentiseringsflöden: rate limiting, CSRF/origin-kontroller, logghantering och policy för komprometterade stateless refresh tokens.
 
-Auth Service ansvarar för:
+## Sammanfattning
 
-* Identitet
-* Autentisering
-* Sessioner
-* Användare
-* Roller
-* Rättigheter
-* Behörighetsinformation i tokens/claims
-
-Auth Service ansvarar inte för:
-
-* Resultat
-* Grupphantering
-* Tidsredovisning/uppföljning
-* Domänspecifika regler i andra tjänster
-
-Dessa hanteras av respektive mikrotjänst.
-
-## 📌 Sammanfattning
-
-Auth Service är plattformens centrala tjänst för identitet och behörighet.
-
-Tjänsten hanterar:
-
-* Passwordless inloggning
-* JWT access tokens
-* Refresh tokens
-* Sessionshantering
-* Användaradministration
-* Roller och rättigheter
-* Underlag för behörighetskontroll i övriga tjänster
-
-Målet är att samla autentisering och behörighetsinformation på ett ställe, samtidigt som övriga mikrotjänster förblir
-ansvariga för sin egen domänlogik.
-
+Auth Service är plattformens källa för identitet och roller. Den utfärdar JWT efter lösenordslös inloggning, medan Gateway Service ansvarar för att verifiera access tokens vid skyddade API-anrop. Varje mikrotjänst behåller ansvaret för sina egna data och domänregler.

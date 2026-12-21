@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Auth Service API
-  version: 1.1.7
+  version: 1.1.8
   description: >-
     OpenAPI för autentiserings- och användarhanteringstjänster i simning.ax-miljön
 
@@ -610,53 +610,53 @@ paths:
                   type: string
                   format: uuid
       responses:
-          '204':
-            description: Role added to user
-          '400':
-            description: Bad request
-            content:
-              application/json:
-                schema:
-                  type: object
-                  required:
-                    - statusCode
-                    - error
-                  properties:
-                    statusCode:
-                      type: integer
-                      example: 400
-                    error:
-                      $ref: '#/components/schemas/ErrorResponse'
-          '404':
-            description: User or role not found
-            content:
-              application/json:
-                schema:
-                  type: object
-                  required:
-                    - statusCode
-                    - error
-                  properties:
-                    statusCode:
-                      type: integer
-                      example: 404
-                    error:
-                      $ref: '#/components/schemas/ErrorResponse'
-          '409':
-            description: User already has role
-            content:
-              application/json:
-                schema:
-                  type: object
-                  required:
-                    - statusCode
-                    - error
-                  properties:
-                    statusCode:
-                      type: integer
-                      example: 409
-                    error:
-                      $ref: '#/components/schemas/ErrorResponse'
+        '204':
+          description: Role added to user
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User or role not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 404
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: User already has role
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 409
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
     get:
       summary: Get roles for user
@@ -833,8 +833,287 @@ paths:
                     example: 404
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
+  /auth/login:
+    post:
+      summary: Request OTP code
+      operationId: requestOtp
+      tags:
+        - Authentication
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+
+      responses:
+        '200':
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - data
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+
+                  data:
+                    $ref: '#/components/schemas/Login'
+
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 503
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/verify:
+    post:
+      summary: Verify OTP code
+      operationId: verifyOtp
+      tags:
+        - Authentication
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOtpRequest'
+
+      responses:
+        '200':
+          description: Authentication successful
+          headers:
+            Set-Cookie:
+              description: >
+                Sets the refreshToken cookie.
+                HttpOnly, Secure, SameSite=Strict,
+                Path=/auth/refresh.
+              schema:
+                type:
+                  string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - data
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+
+                  data:
+                    $ref: '#/components/schemas/AuthenticationDTO'
+
+        '400':
+          description: Invalid OTP
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '422':
+          description: Invalid OTP
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 422
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 503
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/refresh:
+    post:
+      summary: Create new access token
+      operationId: refreshToken
+      tags:
+        - Authentication
+      parameters:
+        - name: refreshToken
+          in: cookie
+          required: true
+          description: HttpOnly refresh token cookie
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Authentication successful
+          headers:
+            Set-Cookie:
+              description: >
+                Replaces the refreshToken cookie.
+                HttpOnly, Secure, SameSite=Strict,
+                Path=/auth/refresh.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - data
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+
+                  data:
+                    $ref: '#/components/schemas/AuthenticationDTO'
+
+        '400':
+          description: Invalid OTP
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 404
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '422':
+          description: Already used or expired token
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 422
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 503
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      description: Logout user
+      operationId: logout
+      tags:
+        - Authentication
+
+      responses:
+        '200':
+          description: Successfully logged out
+          headers:
+            Set-Cookie:
+              description: >
+                Clears the refreshToken cookie using
+                Max-Age=0 and Path=/auth/refresh.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - data
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+                  data:
+                    type: object
+                    required:
+                      - message
+                    properties:
+                      message:
+                        type: string
+                        example: Utloggad
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     ErrorResponse:
       type: object
@@ -1046,3 +1325,49 @@ components:
           type: string
           format: date-time
           nullable: true
+    LoginRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: test@example.com
+
+    Login:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: Om användaren finns har information skickats.
+
+    VerifyOtpRequest:
+      type: object
+      required:
+        - email
+        - code
+      properties:
+        email:
+          type: string
+          format: email
+          example: test@example.com
+
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          example: "123456"
+
+    AuthenticationDTO:
+      type: object
+      required:
+        - accessToken
+        - user
+      properties:
+        accessToken:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'

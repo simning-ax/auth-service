@@ -17,6 +17,7 @@ final class DeleteUserEndpointTest extends BaseApiTestCases {
         $this->loadSchema('users');
         $this->loadSchema('roles');
         $this->loadSchema('user_roles');
+
         $this->seed('users', [
             [
                 'id' => '550e8400-e29b-41d4-a716-446655440000',

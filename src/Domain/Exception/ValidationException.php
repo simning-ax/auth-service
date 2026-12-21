@@ -6,7 +6,7 @@ namespace App\Domain\Exception;
 
 class ValidationException extends \RuntimeException {
     /**
-     * @param array<string, string> $details
+     * @param string[] $details
      */
     public function __construct(string $message, private array $details = []) {
         parent::__construct($message);

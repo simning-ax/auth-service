@@ -9,6 +9,7 @@ use App\Application\Handlers\User\CreateUserHandler;
 use App\Application\Handlers\UserRole\SaveUserRoleHandler;
 use App\Domain\DataTransportObjects\User\UserDTO;
 use App\Domain\Exception\UserAlreadyExistsException;
+use App\Domain\Repositories\UserRoleRepository;
 use App\Domain\ValueObjects\UserId;
 use App\Infrastructure\Database\DbalUserRepository;
 use PHPUnit\Framework\TestCase;
@@ -40,6 +41,8 @@ final class CreateUserHandlerTest extends TestCase {
             ->with(self::callback(function ($user) {
                 return $user->getEmail()->toString() === 'test@example.com';
             }));
+
+        $userRoleRepository = $this->createMock(UserRoleRepository::class);
 
         $saveUserRoleHandler = $this->createMock(SaveUserRoleHandler::class);
         $saveUserRoleHandler
@@ -78,6 +81,8 @@ final class CreateUserHandlerTest extends TestCase {
             ->expects(self::once())
             ->method('existsByEmail')
             ->willReturn(true);
+
+        $userRoleRepository = $this->createMock(UserRoleRepository::class);
 
         $saveUserRoleHandler = $this->createMock(SaveUserRoleHandler::class);
         $saveUserRoleHandler
@@ -168,9 +173,7 @@ final class CreateUserHandlerTest extends TestCase {
 
         $handler = new CreateUserHandler($repository, $saveUserRoleHandler);
 
-        $this->expectException(
-            \RuntimeException::class,
-        );
+        $this->expectException(\RuntimeException::class, );
 
         $handler->handle($command);
     }
