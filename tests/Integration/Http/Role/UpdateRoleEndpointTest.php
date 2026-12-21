@@ -32,8 +32,6 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
             'updatedAt' => null,
         ];
 
-        $validator = new OpenApiValidator();
-
         $request = (new ServerRequestFactory())
             ->createServerRequest('PUT', '/roles/550e8400-e29b-41d4-a716-446655440000')
             ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
@@ -43,13 +41,13 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
 
         $request = $request->withParsedBody($requestBody);
 
-        $validator->validateRequest($request);
-
         $response = $this->app->handle($request);
 
         self::assertSame(200, $response->getStatusCode());
 
-        (new OpenApiValidator())->validateResponse(
+
+        $this->validateRequest($request);
+        $this->validateResponse(
             '/roles/{id}',
             'put',
             $response,
@@ -177,6 +175,44 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
         (new OpenApiValidator())->validateResponse(
             '/roles/{id}',
             'put',
+            $response,
+        );
+    }
+    public function testReturns401WithoutAuthentication(): void
+    {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'PUT',
+                '/roles/550e8400-e29b-41d4-a716-446655440000',
+            );
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(
+            401,
+            $response->getStatusCode(),
+        );
+
+        $payload = json_decode(
+            (string) $response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            401,
+            $payload['statusCode'],
+        );
+
+        self::assertSame(
+            'UnauthorizedException',
+            $payload['error']['type'],
+        );
+
+        $this->validateResponse(
+            '/roles/550e8400-e29b-41d4-a716-446655440000',
+            'PUT',
             $response,
         );
     }

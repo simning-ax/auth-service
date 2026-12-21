@@ -20,7 +20,6 @@ final class CreateUserEndpointTest extends BaseApiTestCases {
             'lastName' => 'Name',
             'roles' => [],
         ];
-        $validator = new OpenApiValidator();
 
         $request = new ServerRequestFactory()
             ->createServerRequest('POST', '/users')
@@ -31,13 +30,13 @@ final class CreateUserEndpointTest extends BaseApiTestCases {
 
         $request = $request->withParsedBody($requestBody);
 
-        $validator->validateRequest($request);
-
         $response = $this->app->handle($request);
 
         self::assertSame(201, $response->getStatusCode());
 
-        $validator->validateResponse(
+
+        $this->validateRequest($request);
+        $this->validateResponse(
             '/users',
             'post',
             $response,
@@ -102,6 +101,44 @@ final class CreateUserEndpointTest extends BaseApiTestCases {
         $validator->validateResponse(
             '/users',
             'post',
+            $response,
+        );
+    }
+    public function testReturns401WithoutAuthentication(): void
+    {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'POST',
+                '/users',
+            );
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(
+            401,
+            $response->getStatusCode(),
+        );
+
+        $payload = json_decode(
+            (string) $response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            401,
+            $payload['statusCode'],
+        );
+
+        self::assertSame(
+            'UnauthorizedException',
+            $payload['error']['type'],
+        );
+
+        $this->validateResponse(
+            '/users',
+            'POST',
             $response,
         );
     }

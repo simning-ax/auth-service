@@ -113,4 +113,42 @@ final class GetAllusersEndpointTest extends BaseApiTestCases {
             $response,
         );
     }
+    public function testReturns401WithoutAuthentication(): void
+    {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'GET',
+                '/users',
+            );
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(
+            401,
+            $response->getStatusCode(),
+        );
+
+        $payload = json_decode(
+            (string) $response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            401,
+            $payload['statusCode'],
+        );
+
+        self::assertSame(
+            'UnauthorizedException',
+            $payload['error']['type'],
+        );
+
+        $this->validateResponse(
+            '/users',
+            'get',
+            $response,
+        );
+    }
 }

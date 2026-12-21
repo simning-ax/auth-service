@@ -77,7 +77,21 @@ paths:
                     type: integer
                   data:
                     $ref: '#/components/schemas/User'
-
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: User already exists
           content:
@@ -131,6 +145,21 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/User'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
   /users/{id}:
     get:
@@ -174,6 +203,21 @@ paths:
                   statusCode:
                     type: integer
                     example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -225,6 +269,21 @@ paths:
                     example: 200
                   data:
                     $ref: '#/components/schemas/User'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
         '404':
           description: User not found
@@ -287,6 +346,21 @@ paths:
       responses:
         '204':
           description: User deleted
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: User not found
           content:
@@ -321,6 +395,21 @@ paths:
       responses:
         '204':
           description: User permanently deleted
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
         '404':
           description: User not found
@@ -366,6 +455,21 @@ paths:
                     example: 201
                   data:
                     $ref: '#/components/schemas/Role'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
         '409':
           description: Role already exists
@@ -420,6 +524,21 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Role'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
   /roles/{id}:
     get:
@@ -456,6 +575,21 @@ paths:
                   statusCode:
                     type: integer
                     example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -507,6 +641,21 @@ paths:
                     example: 200
                   data:
                     $ref: '#/components/schemas/Role'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
         '404':
           description: Role not found
@@ -568,6 +717,21 @@ paths:
       responses:
         '204':
           description: Role deleted
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Role not found
           content:
@@ -625,6 +789,21 @@ paths:
                   statusCode:
                     type: integer
                     example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -703,6 +882,21 @@ paths:
                     example: 400
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: User not found
           content:
@@ -754,6 +948,21 @@ paths:
                   statusCode:
                     type: integer
                     example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -816,6 +1025,21 @@ paths:
                   statusCode:
                     type: integer
                     example: 404
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':

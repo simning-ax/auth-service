@@ -10,10 +10,10 @@ use App\Domain\ValueObjects\UserId;
 use PHPUnit\Framework\TestCase;
 
 class CurrentUserTest extends TestCase {
-    public function testStoresUserIdentityAndPermissions(): void {
-        $userId = new UserId('550e8400-e29b-41d4-a716-446655440000',);
+    public function testStoresUserIdentityAndPermissions() : void {
+        $userId = new UserId('550e8400-e29b-41d4-a716-446655440000', );
 
-        $currentUser = new CurrentUser($userId, ['Admin', 'Leader'], ['users.read', 'users.create'],);
+        $currentUser = new CurrentUser($userId, ['Admin', 'Leader'], ['users.read', 'users.create'], );
 
         self::assertSame($userId, $currentUser->getUserId());
 
@@ -22,33 +22,33 @@ class CurrentUserTest extends TestCase {
         self::assertEquals([Permission::READ, Permission::CREATE], $currentUser->getPermissions());
     }
 
-    public function testHasRoleReturnsTrueForAssignedRole(): void {
+    public function testHasRoleReturnsTrueForAssignedRole() : void {
         $currentUser = $this->createCurrentUser();
 
         self::assertTrue($currentUser->hasRole('Admin'));
     }
 
-    public function testHasRoleReturnsFalseForMissingRole(): void {
+    public function testHasRoleReturnsFalseForMissingRole() : void {
         $currentUser = $this->createCurrentUser();
 
         self::assertFalse($currentUser->hasRole('Guest'));
     }
 
-    public function testHasPermissionReturnsTrueForAssignedPermission(): void {
+    public function testHasPermissionReturnsTrueForAssignedPermission() : void {
         $currentUser = $this->createCurrentUser();
 
         self::assertTrue($currentUser->hasPermission(Permission::READ));
     }
 
-    public function testHasPermissionReturnsFalseForMissingPermission(): void {
+    public function testHasPermissionReturnsFalseForMissingPermission() : void {
         $currentUser = $this->createCurrentUser();
 
         self::assertFalse($currentUser->hasPermission(Permission::DELETE));
     }
 
-    public function testAllowsEmptyRolesAndPermissions(): void {
+    public function testAllowsEmptyRolesAndPermissions() : void {
         $currentUser = new CurrentUser(
-            new UserId('550e8400-e29b-41d4-a716-446655440000',),
+            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
             [],
             [],
         );
@@ -58,7 +58,7 @@ class CurrentUserTest extends TestCase {
         self::assertSame([], $currentUser->getPermissions());
     }
 
-    private function createCurrentUser(): CurrentUser {
+    private function createCurrentUser() : CurrentUser {
         return new CurrentUser(
             new UserId(
                 '550e8400-e29b-41d4-a716-446655440000',

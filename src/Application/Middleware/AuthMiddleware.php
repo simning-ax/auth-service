@@ -16,7 +16,7 @@ class AuthMiddleware implements MiddlewareInterface {
     public function process(
         Request $request,
         Handler $handler,
-    ): Response {
+    ) : Response {
         $userId = $request->getHeaderLine('X-User-Id');
         $roles = $request->getHeaderLine('X-User-Roles');
         $permissions = $request->getHeaderLine('X-Service-Permissions');

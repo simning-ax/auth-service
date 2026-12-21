@@ -16,7 +16,7 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Request;
 
 class AuthMiddlewareTest extends TestCase {
-    public function testCreatesCurrentUserFromHeaders(): void {
+    public function testCreatesCurrentUserFromHeaders() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/users')
             ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
@@ -32,12 +32,12 @@ class AuthMiddlewareTest extends TestCase {
             ->expects($this->once())
             ->method('handle')
             ->willReturnCallback(
-                static function (Request $request) use ($response): ResponseInterface {
+                static function (Request $request) use ($response) : ResponseInterface {
                     $currentUser = $request->getAttribute('currentUser');
 
                     self::assertInstanceOf(CurrentUser::class, $currentUser);
                     self::assertSame('550e8400-e29b-41d4-a716-446655440000', $currentUser->getUserId()->toString());
-                   self::assertSame(['Admin', 'Leader'], $currentUser->getRoles());
+                    self::assertSame(['Admin', 'Leader'], $currentUser->getRoles());
                     self::assertSame([Permission::READ, Permission::CREATE], $currentUser->getPermissions());
 
                     return $response;
@@ -50,7 +50,7 @@ class AuthMiddlewareTest extends TestCase {
         self::assertSame($response, $result);
     }
 
-    public function testThrowsUnauthorizedWhenUserIdIsMissing(): void {
+    public function testThrowsUnauthorizedWhenUserIdIsMissing() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/users');
 
@@ -67,7 +67,7 @@ class AuthMiddlewareTest extends TestCase {
         $middleware->process($request, $handler);
     }
 
-    public function testCreatesCurrentUserWithoutRolesOrPermissions(): void {
+    public function testCreatesCurrentUserWithoutRolesOrPermissions() : void {
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/users')
             ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
@@ -79,7 +79,7 @@ class AuthMiddlewareTest extends TestCase {
             ->method('handle')
             ->with(
                 $this->callback(
-                    static function ($request): bool {
+                    static function ($request) : bool {
                         $currentUser = $request->getAttribute(
                             'currentUser',
                         );

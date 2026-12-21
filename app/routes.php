@@ -26,7 +26,7 @@ use App\Http\Actions\UserRole\GetUserRolesAction;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
-return function (App $app): void {
+return function (App $app) : void {
     $app->get('/health', ShowHealthAction::class);
 
     // Authentication routes
@@ -36,7 +36,7 @@ return function (App $app): void {
     $app->delete('/auth/refresh', LogoutAction::class);
 
     // Skyddade endpoints
-    $app->group('', function (RouteCollectorProxy $group): void {
+    $app->group('', function (RouteCollectorProxy $group) : void {
         $group->post('/users', CreateUserAction::class);
         $group->get('/users', GetAllUsersAction::class);
         $group->get('/users/{id}', GetUserAction::class);

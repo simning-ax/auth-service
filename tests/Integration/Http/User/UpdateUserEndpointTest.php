@@ -54,8 +54,6 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
             'roles' => [],
         ];
 
-        $validator = new OpenApiValidator();
-
         $request = (new ServerRequestFactory())
             ->createServerRequest('PUT', '/users/550e8400-e29b-41d4-a716-446655440000')
             ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
@@ -65,13 +63,13 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
 
         $request = $request->withParsedBody($requestBody);
 
-        $validator->validateRequest($request);
-
         $response = $this->app->handle($request);
 
         self::assertSame(200, $response->getStatusCode());
 
-        (new OpenApiValidator())->validateResponse(
+
+        $this->validateRequest($request);
+        $this->validateResponse(
             '/users/{id}',
             'put',
             $response,
@@ -210,6 +208,44 @@ final class UpdateUserEndpointTest extends BaseApiTestCases {
         self::assertSame(422, $response->getStatusCode());
 
         (new OpenApiValidator())->validateResponse(
+            '/users/{id}',
+            'put',
+            $response,
+        );
+    }
+    public function testReturns401WithoutAuthentication(): void
+    {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'PUT',
+                '/users/550e8400-e29b-41d4-a716-446655440000',
+            );
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(
+            401,
+            $response->getStatusCode(),
+        );
+
+        $payload = json_decode(
+            (string) $response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            401,
+            $payload['statusCode'],
+        );
+
+        self::assertSame(
+            'UnauthorizedException',
+            $payload['error']['type'],
+        );
+
+        $this->validateResponse(
             '/users/{id}',
             'put',
             $response,

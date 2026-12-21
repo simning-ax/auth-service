@@ -14,8 +14,6 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
             'roleId' => '22222222-2222-2222-2222-222222222222',
         ];
 
-        $validator = new OpenApiValidator();
-
         $request = new ServerRequestFactory()
             ->createServerRequest('POST', '/users/11111111-1111-1111-1111-111111111111/roles')
             ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
@@ -27,13 +25,13 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
 
         $request = $request->withParsedBody($requestBody);
 
-        $validator->validateRequest($request);
-
         $response = $this->app->handle($request);
 
         self::assertSame(204, $response->getStatusCode());
 
-        $validator->validateResponse(
+
+        $this->validateRequest($request);
+        $this->validateResponse(
             '/users/{userId}/roles',
             'post',
             $response,
@@ -86,7 +84,44 @@ final class CreateUserRoleEndpointTest extends BaseApiTestCases {
             $response,
         );
     }
+    public function testReturns401WithoutAuthentication(): void
+    {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'POST',
+                '/users/11111111/roles'
+            );
 
+        $response = $this->app->handle($request);
+
+        self::assertSame(
+            401,
+            $response->getStatusCode(),
+        );
+
+        $payload = json_decode(
+            (string) $response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            401,
+            $payload['statusCode'],
+        );
+
+        self::assertSame(
+            'UnauthorizedException',
+            $payload['error']['type'],
+        );
+
+        $this->validateResponse(
+            '/users/{userId}/roles',
+            'get',
+            $response,
+        );
+    }
     protected function setUp() : void {
         parent::setUp();
 

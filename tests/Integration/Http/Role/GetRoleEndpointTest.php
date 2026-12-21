@@ -9,7 +9,7 @@ use Tests\Integration\BaseApiTestCases;
 use Tests\Integration\OpenApi\OpenApiValidator;
 
 final class GetRoleEndpointTest extends BaseApiTestCases {
-    public function testGetRoleReturns200() : void {
+    public function testGetRoleReturns200(): void {
         $this->loadSchema('roles');
 
         $this->seed('roles', [
@@ -53,7 +53,7 @@ final class GetRoleEndpointTest extends BaseApiTestCases {
         );
     }
 
-    public function testGetRoleReturns400WhenIdIsNotAUuid() : void {
+    public function testGetRoleReturns400WhenIdIsNotAUuid(): void {
         $this->loadSchema('roles');
 
         $request = (new ServerRequestFactory())
@@ -83,7 +83,7 @@ final class GetRoleEndpointTest extends BaseApiTestCases {
         );
     }
 
-    public function testGetRoleReturns404WhenRoleDoesNotExist() : void {
+    public function testGetRoleReturns404WhenRoleDoesNotExist(): void {
         $this->loadSchema('roles');
 
         $request = (new ServerRequestFactory())
@@ -101,6 +101,44 @@ final class GetRoleEndpointTest extends BaseApiTestCases {
 
         $validator->validateResponse(
             '/roles/{id}',
+            'get',
+            $response,
+        );
+    }
+
+    public function testReturns401WithoutAuthentication(): void {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'GET',
+                '/roles/550e8400-e29b-41d4-a716-446655440000',
+            );
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(
+            401,
+            $response->getStatusCode(),
+        );
+
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            401,
+            $payload['statusCode'],
+        );
+
+        self::assertSame(
+            'UnauthorizedException',
+            $payload['error']['type'],
+        );
+
+        $this->validateResponse(
+            '/roles/550e8400-e29b-41d4-a716-446655440000',
             'get',
             $response,
         );
