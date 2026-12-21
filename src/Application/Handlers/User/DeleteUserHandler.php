@@ -8,7 +8,6 @@ use App\Application\Handlers\UserRole\DeleteUserRoleHandler;
 use App\Domain\Exception\NotFoundException;
 use App\Domain\Exception\UserInUseException;
 use App\Domain\Repositories\UserRepository;
-use App\Domain\Repositories\UserRoleRepository;
 use App\Domain\ValueObjects\UserId;
 
 class DeleteUserHandler extends UserHandler {

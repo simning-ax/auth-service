@@ -7,7 +7,6 @@ namespace Tests\Unit\Application\Handlers\User;
 use App\Application\Handlers\User\DeleteUserHandler;
 use App\Application\Handlers\UserRole\DeleteUserRoleHandler;
 use App\Domain\Exception\NotFoundException;
-use App\Domain\Repositories\UserRoleRepository;
 use App\Domain\ValueObjects\UserId;
 use App\Infrastructure\Database\DbalUserRepository;
 use PHPUnit\Framework\TestCase;

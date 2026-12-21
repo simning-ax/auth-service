@@ -14,7 +14,7 @@ final class DateValue implements JsonSerializable {
     public function __construct(string $value) {
         $clean = trim($value);
 
-        $date=DateTimeImmutable::createFromFormat('Y-m-d', $clean);
+        $date = DateTimeImmutable::createFromFormat('Y-m-d', $clean);
         // Kontrollera format (YYYY-MM-DD)
         if (!$date) {
             throw new InvalidArgumentException("Invalid date format: {$value}");
