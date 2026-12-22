@@ -7,6 +7,8 @@ namespace App\Http\Actions\Role;
 use App\Application\Commands\Role\CreateRoleCommand;
 use App\Application\Handlers\Role\CreateRoleHandler;
 use App\Application\Validators\CreateRoleRequestValidator;
+use App\Domain\Enums\Permission;
+use App\Domain\Exception\ForbiddenException;
 use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Domain\Exception\ValidationException;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -31,6 +33,14 @@ class CreateRoleAction extends RoleAction {
         }
 
         $roleCommand = CreateRoleCommand::fromRequest($data);
+
+        $currentUser = $this->getCurrentUser();
+
+        if (!$currentUser || !$currentUser->hasPermission(Permission::ROLE_CREATE)) {
+            throw new ForbiddenException(
+                'Saknar behörighet att skapa roller',
+            );
+        }
 
         $dto = $this->handler->handle($roleCommand);
 

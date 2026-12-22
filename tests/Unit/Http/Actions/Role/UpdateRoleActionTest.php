@@ -6,11 +6,15 @@ namespace Http\Actions\Role;
 
 use App\Application\Commands\Role\UpdateRoleCommand;
 use App\Application\Handlers\Role\UpdateRoleHandler;
+use App\Application\Security\CurrentUser;
 use App\Domain\DataTransportObjects\Role\RoleDTO;
 use App\Domain\Entities\Role;
+use App\Domain\Enums\Permission;
+use App\Domain\Exception\ForbiddenException;
 use App\Domain\Exception\ValidationException;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\RoleId;
+use App\Domain\ValueObjects\UserId;
 use App\Http\Actions\Role\UpdateRoleAction;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -56,7 +60,17 @@ final class UpdateRoleActionTest extends TestCase {
                 'adminLevel' => 1,
                 'createdAt' => '2026-01-01T10:00:00+00:00',
                 'updatedAt' => null,
-            ]);
+            ])
+            ->withAttribute(
+                'currentUser',
+                new CurrentUser(
+                    new UserId('550e8400-e29b-41d4-a716-446655440000'),
+                    [],
+                    [Permission::ROLE_UPDATE->value],
+                    50,
+                ),
+            );
+
 
         $response = new ResponseFactory()->createResponse();
 
@@ -121,6 +135,42 @@ final class UpdateRoleActionTest extends TestCase {
 
         $result = $action($request, $response, []);
 
+    }
+
+    public function testThrowsForbiddenWithoutUpdatePermission() : void {
+        $roleId = '660e8400-e29b-41d4-a716-446655440000';
+
+        $handler = $this->createMock(UpdateRoleHandler::class);
+        $handler
+            ->expects($this->never())
+            ->method('handle');
+
+        $action = new UpdateRoleAction($this->createMock(LoggerInterface::class), $handler, );
+
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            [],
+            [],
+            50,
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('PUT', "/roles/$roleId")
+            ->withAttribute('id', $roleId)
+            ->withAttribute('currentUser', $currentUser)
+            ->withParsedBody([
+                'id' => $roleId,
+                'name' => 'Admin',
+                'description' => 'Administrator role',
+                'adminLevel' => 100,
+                'createdAt' => '2026-01-01T10:00:00+00:00',
+            ]);
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(ForbiddenException::class);
+
+        $action($request, $response, []);
     }
 
     /**
