@@ -10,19 +10,23 @@ use App\Domain\ValueObjects\UserId;
 use PHPUnit\Framework\TestCase;
 
 class CurrentUserTest extends TestCase {
-    public function testStoresUserIdentityAndPermissions() : void {
+    public function testConstructorAndGetters() : void {
         $userId = new UserId('550e8400-e29b-41d4-a716-446655440000', );
 
-        $currentUser = new CurrentUser($userId, ['Admin', 'Leader'], ['users.read', 'users.create'], );
+        $currentUser = new CurrentUser(
+            $userId,
+            ['Admin', 'Leader'],
+            [Permission::USER_READ->value, Permission::USER_CREATE->value, ],
+            100,
+        );
 
         self::assertSame($userId, $currentUser->getUserId());
-
         self::assertSame(['Admin', 'Leader'], $currentUser->getRoles());
-
-        self::assertEquals([Permission::USER_READ, Permission::USER_CREATE], $currentUser->getPermissions());
+        self::assertSame([Permission::USER_READ, Permission::USER_CREATE, ], $currentUser->getPermissions());
+        self::assertSame(100, $currentUser->getMaxAdminLevel());
     }
 
-    public function testHasRoleReturnsTrueForAssignedRole() : void {
+    public function testHasRoleReturnsTrueForExistingRole() : void {
         $currentUser = $this->createCurrentUser();
 
         self::assertTrue($currentUser->hasRole('Admin'));
@@ -31,10 +35,10 @@ class CurrentUserTest extends TestCase {
     public function testHasRoleReturnsFalseForMissingRole() : void {
         $currentUser = $this->createCurrentUser();
 
-        self::assertFalse($currentUser->hasRole('Guest'));
+        self::assertFalse($currentUser->hasRole('Trainer'));
     }
 
-    public function testHasPermissionReturnsTrueForAssignedPermission() : void {
+    public function testHasPermissionReturnsTrueForExistingPermission() : void {
         $currentUser = $this->createCurrentUser();
 
         self::assertTrue($currentUser->hasPermission(Permission::USER_READ));
@@ -46,25 +50,57 @@ class CurrentUserTest extends TestCase {
         self::assertFalse($currentUser->hasPermission(Permission::USER_DELETE));
     }
 
+    public function testFiltersInvalidPermissions() : void {
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
+            [],
+            [Permission::USER_READ->value, 'invalid.permission', Permission::USER_CREATE->value, ],
+            0,
+        );
+
+        self::assertSame(
+            [Permission::USER_READ, Permission::USER_CREATE, ],
+            $currentUser->getPermissions(),
+        );
+    }
+
     public function testAllowsEmptyRolesAndPermissions() : void {
         $currentUser = new CurrentUser(
             new UserId('550e8400-e29b-41d4-a716-446655440000', ),
             [],
             [],
+            0,
         );
 
         self::assertSame([], $currentUser->getRoles());
-
         self::assertSame([], $currentUser->getPermissions());
+        self::assertSame(0, $currentUser->getMaxAdminLevel());
+    }
+
+    public function testCanManageRoleWithLowerAdminLevel() : void {
+        $currentUser = $this->createCurrentUser();
+
+        self::assertTrue($currentUser->canManageRole(10));
+    }
+
+    public function testCanManageRoleWithSameAdminLevel() : void {
+        $currentUser = $this->createCurrentUser();
+
+        self::assertTrue($currentUser->canManageRole(50));
+    }
+
+    public function testCannotManageRoleWithHigherAdminLevel() : void {
+        $currentUser = $this->createCurrentUser();
+
+        self::assertFalse($currentUser->canManageRole(100));
     }
 
     private function createCurrentUser() : CurrentUser {
         return new CurrentUser(
-            new UserId(
-                '550e8400-e29b-41d4-a716-446655440000',
-            ),
+            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
             ['Admin', 'Leader'],
-            ['users.read', 'users.create'],
+            [Permission::USER_READ->value, Permission::USER_CREATE->value, ],
+            50,
         );
     }
 }

@@ -21,12 +21,13 @@ class CurrentUser {
         private UserId $userId,
         private array $roles,
         array $permissions,
+        private int $maxAdminLevel,
     ) {
         $this->permissions = array_map(
             static fn (string $permission) : ?Permission => Permission::tryFrom($permission),
             $permissions,
         )
-                |> (fn ($x) => array_filter($x, static fn (?Permission $permission) : bool => $permission !== null))
+                |> (fn ($x) => array_filter($x, static fn (?Permission $permission) : bool => $permission !== null, ))
                 |> array_values(...);
     }
 
@@ -48,6 +49,10 @@ class CurrentUser {
         return $this->permissions;
     }
 
+    public function getMaxAdminLevel() : int {
+        return $this->maxAdminLevel;
+    }
+
     public function hasRole(string $role) : bool {
         return in_array(
             $role,
@@ -62,5 +67,9 @@ class CurrentUser {
             $this->permissions,
             true,
         );
+    }
+
+    public function canManageRole(int $adminLevel) : bool {
+        return $adminLevel <= $this->maxAdminLevel;
     }
 }

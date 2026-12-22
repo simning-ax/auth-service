@@ -22,18 +22,18 @@ class RemoveUserAction extends UserAction {
     /**
      * @inheritDoc
      */
-    protected function action(): Response {
+    protected function action() : Response {
         $id = $this->request->getAttribute('id');
         $userId = new UserId($id);
 
         $currentUser = $this->getCurrentUser();
 
         if ($currentUser->getUserId()->toString() === $id) {
-            throw new ForbiddenException('Du får inte radera dig själv permanent',);
+            throw new ForbiddenException('Du får inte radera dig själv permanent', );
         }
 
         if (!$currentUser->hasPermission(Permission::USER_DELETE_PERMANENT)) {
-            throw new ForbiddenException('Saknar behörighet att radera användare permanent',);
+            throw new ForbiddenException('Saknar behörighet att radera användare permanent', );
         }
 
         $this->handler->removeUser($userId);

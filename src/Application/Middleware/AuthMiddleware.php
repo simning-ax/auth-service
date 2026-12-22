@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Middleware;
 
-use App\Application\Security\CurrentUser;
+use App\Application\Security\CurrentUserProvider;
 use App\Domain\Exception\UnauthorizedException;
 use App\Domain\ValueObjects\UserId;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -13,24 +13,28 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as Handler;
 
 class AuthMiddleware implements MiddlewareInterface {
+    public function __construct(private CurrentUserProvider $currentUserProvider) {
+    }
+
     public function process(
         Request $request,
         Handler $handler,
     ) : Response {
         $userId = $request->getHeaderLine('X-User-Id');
-        $roles = $request->getHeaderLine('X-User-Roles');
-        $permissions = $request->getHeaderLine('X-Service-Permissions');
 
-        if (empty($userId)) {
+        $permissions = $request->getHeaderLine(
+            'X-Service-Permissions',
+        );
+
+        if ($userId === '') {
             throw new UnauthorizedException(
                 'Authentication required',
             );
         }
 
-        $currentUser = new CurrentUser(
+        $currentUser = $this->currentUserProvider->createCurrentUser(
             new UserId($userId),
-            $roles ? explode(',', $roles) : [],
-            $permissions ? explode(',', $permissions) : [],
+            $permissions !== '' ? explode(',', $permissions) : [],
         );
 
         return $handler->handle(

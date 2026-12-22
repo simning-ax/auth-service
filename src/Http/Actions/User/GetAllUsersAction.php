@@ -18,11 +18,11 @@ class GetAllUsersAction extends UserAction {
     /**
      * @inheritDoc
      */
-    protected function action(): Response {
+    protected function action() : Response {
         $currentUser = $this->getCurrentUser();
 
         if (!$currentUser || !$currentUser->hasPermission(Permission::USER_READ)) {
-            throw new ForbiddenException('Saknar behörighet att lista användare',);
+            throw new ForbiddenException('Saknar behörighet att lista användare', );
         }
 
         $userDTOs = $this->handler->getAll();

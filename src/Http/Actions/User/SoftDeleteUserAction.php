@@ -28,11 +28,11 @@ class SoftDeleteUserAction extends UserAction {
         $currentUser = $this->getCurrentUser();
 
         if ($currentUser->getUserId()->toString() === $id) {
-            throw new ForbiddenException(                'Du får inte avaktivera dig själv',            );
+            throw new ForbiddenException('Du får inte avaktivera dig själv', );
         }
 
         if (!$currentUser->hasPermission(Permission::USER_DELETE)) {
-            throw new ForbiddenException(                'Saknar behörighet att avaktivera användare',            );
+            throw new ForbiddenException('Saknar behörighet att avaktivera användare', );
         }
         $this->handler->softDelete($userId);
 

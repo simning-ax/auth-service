@@ -58,6 +58,7 @@ final class GetAllUsersActionTest extends TestCase {
             new UserId('550e8400-e29b-41d4-a716-446655440000'),
             [],
             [Permission::USER_READ->value],
+            10,
         );
 
         $request = (new ServerRequestFactory())
@@ -81,8 +82,8 @@ final class GetAllUsersActionTest extends TestCase {
         self::assertSame('a@test.com', $payload['data'][0]['email']);
         self::assertSame('b@test.com', $payload['data'][1]['email']);
     }
-    public function testAllowsUserWithReadPermission(): void
-    {
+
+    public function testAllowsUserWithReadPermission() : void {
         $handler = $this->createMock(GetUserHandler::class);
 
         $handler
@@ -99,6 +100,7 @@ final class GetAllUsersActionTest extends TestCase {
             new UserId('550e8400-e29b-41d4-a716-446655440000'),
             [],
             [Permission::USER_READ->value],
+            10,
         );
 
         $request = (new ServerRequestFactory())
@@ -121,8 +123,8 @@ final class GetAllUsersActionTest extends TestCase {
         self::assertSame([], $payload['data']);
 
     }
-    public function testThrowsForbiddenWithoutReadPermission(): void
-    {
+
+    public function testThrowsForbiddenWithoutReadPermission() : void {
         $handler = $this->createMock(GetUserHandler::class);
 
         $handler
@@ -138,6 +140,7 @@ final class GetAllUsersActionTest extends TestCase {
             new UserId('550e8400-e29b-41d4-a716-446655440000'),
             [],
             [],
+            10,
         );
 
         $request = (new ServerRequestFactory())

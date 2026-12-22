@@ -16,7 +16,7 @@ use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
 final class SoftDeleteUserActionTest extends TestCase {
-    public function testReturnsVoid(): void {
+    public function testReturnsVoid() : void {
         $logger = $this->createMock(LoggerInterface::class);
         $handler = $this->createMock(DeleteUserHandler::class);
 
@@ -31,6 +31,7 @@ final class SoftDeleteUserActionTest extends TestCase {
             new UserId('660e8400-e29b-41d4-a716-446655440000'),
             [],
             [Permission::USER_DELETE->value],
+            10,
         );
 
         $request = (new ServerRequestFactory())
@@ -51,7 +52,7 @@ final class SoftDeleteUserActionTest extends TestCase {
         self::assertSame(204, $result->getStatusCode());
     }
 
-    public function testThrowsForbiddenWithoutDeletePermission(): void {
+    public function testThrowsForbiddenWithoutDeletePermission() : void {
         $logger = $this->createMock(LoggerInterface::class);
         $handler = $this->createMock(DeleteUserHandler::class);
 
@@ -65,6 +66,7 @@ final class SoftDeleteUserActionTest extends TestCase {
             new UserId('660e8400-e29b-41d4-a716-446655440000'),
             [],
             [],
+            10,
         );
 
         $request = (new ServerRequestFactory())
@@ -85,7 +87,7 @@ final class SoftDeleteUserActionTest extends TestCase {
         $action($request, $response, []);
     }
 
-    public function testThrowsForbiddenWhenDeletingSelf(): void {
+    public function testThrowsForbiddenWhenDeletingSelf() : void {
         $logger = $this->createMock(LoggerInterface::class);
         $handler = $this->createMock(DeleteUserHandler::class);
 
@@ -101,6 +103,7 @@ final class SoftDeleteUserActionTest extends TestCase {
             new UserId($userId),
             [],
             [Permission::USER_DELETE->value],
+            10,
         );
 
         $request = (new ServerRequestFactory())
@@ -117,5 +120,4 @@ final class SoftDeleteUserActionTest extends TestCase {
 
         $action($request, $response, []);
     }
-
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Enums;
 
-enum Permission: string {
+enum Permission : string {
     // Users
     case USER_CREATE = 'users.create';
     case USER_READ = 'users.read';

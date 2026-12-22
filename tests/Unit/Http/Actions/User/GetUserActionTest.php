@@ -20,7 +20,7 @@ use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
 final class GetUserActionTest extends TestCase {
-    public function testReturnsUserDTO(): void {
+    public function testReturnsUserDTO() : void {
         $logger = $this->createMock(LoggerInterface::class);
 
         $userId = '550e8400-e29b-41d4-a716-446655440000';
@@ -39,6 +39,7 @@ final class GetUserActionTest extends TestCase {
             new UserId('550e8400-e29b-41d4-a716-446655440000'),
             [],
             [Permission::USER_READ->value],
+            10,
         );
 
         $request = new ServerRequestFactory()
@@ -60,7 +61,7 @@ final class GetUserActionTest extends TestCase {
         self::assertSame('test@example.com', $payload['data']['email']);
     }
 
-    public function testAllowsUserToReadOwnProfile(): void {
+    public function testAllowsUserToReadOwnProfile() : void {
         $userId = '550e8400-e29b-41d4-a716-446655440000';
 
         $handler = $this->createMock(GetUserHandler::class);
@@ -80,6 +81,7 @@ final class GetUserActionTest extends TestCase {
             new UserId($userId),
             [],
             [],
+            10,
         );
 
         $request = (new ServerRequestFactory())
@@ -93,8 +95,8 @@ final class GetUserActionTest extends TestCase {
 
         self::assertSame(200, $result->getStatusCode());
     }
-    public function testAllowsUserWithReadPermissionToReadOtherUser(): void
-    {
+
+    public function testAllowsUserWithReadPermissionToReadOtherUser() : void {
         $userId = '660e8400-e29b-41d4-a716-446655440000';
 
         $handler = $this->createMock(GetUserHandler::class);
@@ -114,6 +116,7 @@ final class GetUserActionTest extends TestCase {
             new UserId('550e8400-e29b-41d4-a716-446655440000'),
             [],
             [Permission::USER_READ->value],
+            10,
         );
 
         $request = (new ServerRequestFactory())
@@ -127,8 +130,8 @@ final class GetUserActionTest extends TestCase {
 
         self::assertSame(200, $result->getStatusCode());
     }
-    public function testThrowsForbiddenWhenReadingOtherUserWithoutPermission(): void
-    {
+
+    public function testThrowsForbiddenWhenReadingOtherUserWithoutPermission() : void {
         $userId = '660e8400-e29b-41d4-a716-446655440000';
 
         $handler = $this->createMock(GetUserHandler::class);
@@ -146,6 +149,7 @@ final class GetUserActionTest extends TestCase {
             new UserId('550e8400-e29b-41d4-a716-446655440000'),
             [],
             [],
+            10,
         );
 
         $request = (new ServerRequestFactory())
@@ -164,7 +168,7 @@ final class GetUserActionTest extends TestCase {
      * @param \Psr\Http\Message\ResponseInterface $response
      * @return array<string, mixed>
      */
-    private function decodeJsonResponse($response): array {
+    private function decodeJsonResponse($response) : array {
         $body = (string)$response->getBody();
 
         self::assertNotSame('', $body);
@@ -175,8 +179,8 @@ final class GetUserActionTest extends TestCase {
 
         return $decoded;
     }
-    private function createUserDTO(string $userId): UserDTO
-    {
+
+    private function createUserDTO(string $userId) : UserDTO {
         return UserDTO::fromUser(
             new User(
                 new UserId($userId),

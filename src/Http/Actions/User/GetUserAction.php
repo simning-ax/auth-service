@@ -19,7 +19,7 @@ class GetUserAction extends UserAction {
     /**
      * @inheritDoc
      */
-    protected function action(): Response {
+    protected function action() : Response {
         $id = $this->request->getAttribute('id');
 
         $userId = new UserId($id);
@@ -28,7 +28,7 @@ class GetUserAction extends UserAction {
         if ($currentUser->getUserId()->toString() !== $id
             && !$currentUser->hasPermission(Permission::USER_READ)
         ) {
-            throw new ForbiddenException('Saknar behörighet att läsa användarens uppgifter',);
+            throw new ForbiddenException('Saknar behörighet att läsa användarens uppgifter', );
         }
 
         $userDTO = $this->handler->getById($userId);
