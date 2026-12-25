@@ -96,7 +96,7 @@ final class CreateUserRequestValidatorTest extends TestCase {
             'firstName' => 'User',
             'lastName' => 'A',
             'roles' => [],
-            ];
+        ];
 
         $errors = CreateUserRequestValidator::validate($data);
 

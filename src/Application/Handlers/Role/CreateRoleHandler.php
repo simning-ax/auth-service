@@ -10,6 +10,7 @@ use App\Domain\Entities\Role;
 use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\RoleId;
+use Throwable;
 
 class CreateRoleHandler extends RoleHandler {
     public function handle(CreateRoleCommand $command) : RoleDTO {
@@ -31,7 +32,7 @@ class CreateRoleHandler extends RoleHandler {
         } catch (RoleAlreadyExistsException $e) {
             $this->repository->rollBack();
             throw $e;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->repository->rollBack();
             throw $e;
         }

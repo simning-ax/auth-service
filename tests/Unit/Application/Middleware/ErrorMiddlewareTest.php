@@ -9,6 +9,7 @@ use App\Application\Middleware\ErrorMiddleware;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use RuntimeException;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
 
@@ -39,7 +40,7 @@ class ErrorMiddlewareTest extends TestCase {
 
     public function testCallsErrorHandlerOnException() : void {
         $request = $this->createRequest();
-        $exception = new \RuntimeException('Boom');
+        $exception = new RuntimeException('Boom');
         $expectedResponse = new Response(500);
 
         // Handler kastar exception

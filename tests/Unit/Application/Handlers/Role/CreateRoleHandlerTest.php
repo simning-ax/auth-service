@@ -10,6 +10,7 @@ use App\Domain\DataTransportObjects\Role\RoleDTO;
 use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Infrastructure\Database\DbalRoleRepository;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class CreateRoleHandlerTest extends TestCase {
     public function testHandleCreatesRoleSuccessfully() : void {
@@ -29,7 +30,7 @@ final class CreateRoleHandlerTest extends TestCase {
                 return $role->getName() === 'Test';
             }));
 
-        $handler = new CreateRoleHandler($repository) ;
+        $handler = new CreateRoleHandler($repository);
 
         $result = $handler->handle($command);
 
@@ -55,11 +56,11 @@ final class CreateRoleHandlerTest extends TestCase {
         $repository
             ->expects(self::once())
             ->method('save')
-            ->willThrowException(new \RuntimeException('DB error'));
+            ->willThrowException(new RuntimeException('DB error'));
 
-        $handler = new CreateRoleHandler($repository) ;
+        $handler = new CreateRoleHandler($repository);
 
-        self::expectException(\RuntimeException::class);
+        self::expectException(RuntimeException::class);
 
         $handler->handle($command);
     }
@@ -82,7 +83,7 @@ final class CreateRoleHandlerTest extends TestCase {
                 ),
             );
 
-        $handler = new CreateRoleHandler($repository) ;
+        $handler = new CreateRoleHandler($repository);
 
         self::expectException(
             RoleAlreadyExistsException::class,

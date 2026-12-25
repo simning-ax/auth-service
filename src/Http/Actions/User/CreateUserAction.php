@@ -41,7 +41,7 @@ class CreateUserAction extends UserAction {
             );
         }
 
-        $dto = $this->handler->handle($userCommand);
+        $dto = $this->handler->handle($userCommand, $currentUser);
 
         return $this->respondWithData($dto, 201);
 

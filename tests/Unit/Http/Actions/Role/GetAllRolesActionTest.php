@@ -15,6 +15,7 @@ use App\Domain\ValueObjects\RoleId;
 use App\Domain\ValueObjects\UserId;
 use App\Http\Actions\Role\GetAllRolesAction;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -82,6 +83,22 @@ final class GetAllRolesActionTest extends TestCase {
         self::assertSame('B', $payload['data'][1]['name']);
     }
 
+    /**
+     * @param ResponseInterface $response
+     * @return array<string, mixed>
+     */
+    private function decodeJsonResponse($response) : array {
+        $body = (string)$response->getBody();
+
+        self::assertNotSame('', $body);
+
+        $decoded = json_decode($body, true);
+
+        self::assertIsArray($decoded);
+
+        return $decoded;
+    }
+
     public function testAllowsUserWithReadPermission() : void {
         $logger = $this->createMock(LoggerInterface::class);
         $handler = $this->createMock(GetRoleHandler::class);
@@ -146,21 +163,5 @@ final class GetAllRolesActionTest extends TestCase {
         $this->expectException(ForbiddenException::class);
 
         $action($request, $response, []);
-    }
-
-    /**
-     * @param \Psr\Http\Message\ResponseInterface $response
-     * @return array<string, mixed>
-     */
-    private function decodeJsonResponse($response) : array {
-        $body = (string)$response->getBody();
-
-        self::assertNotSame('', $body);
-
-        $decoded = json_decode($body, true);
-
-        self::assertIsArray($decoded);
-
-        return $decoded;
     }
 }

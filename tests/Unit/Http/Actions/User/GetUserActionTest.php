@@ -15,6 +15,7 @@ use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\UserId;
 use App\Http\Actions\User\GetUserAction;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -59,6 +60,36 @@ final class GetUserActionTest extends TestCase {
         self::assertIsArray($payload['data']);
 
         self::assertSame('test@example.com', $payload['data']['email']);
+    }
+
+    private function createUserDTO(string $userId) : UserDTO {
+        return UserDTO::fromUser(
+            new User(
+                new UserId($userId),
+                Email::fromString('test@example.com'),
+                'Test',
+                'User',
+                new DateTimeValue('2026-01-01 00:00:00'),
+                null,
+                null,
+            ),
+        )->withRoles([]);
+    }
+
+    /**
+     * @param ResponseInterface $response
+     * @return array<string, mixed>
+     */
+    private function decodeJsonResponse($response) : array {
+        $body = (string)$response->getBody();
+
+        self::assertNotSame('', $body);
+
+        $decoded = json_decode($body, true);
+
+        self::assertIsArray($decoded);
+
+        return $decoded;
     }
 
     public function testAllowsUserToReadOwnProfile() : void {
@@ -162,35 +193,5 @@ final class GetUserActionTest extends TestCase {
         $this->expectException(ForbiddenException::class);
 
         $action($request, $response, []);
-    }
-
-    /**
-     * @param \Psr\Http\Message\ResponseInterface $response
-     * @return array<string, mixed>
-     */
-    private function decodeJsonResponse($response) : array {
-        $body = (string)$response->getBody();
-
-        self::assertNotSame('', $body);
-
-        $decoded = json_decode($body, true);
-
-        self::assertIsArray($decoded);
-
-        return $decoded;
-    }
-
-    private function createUserDTO(string $userId) : UserDTO {
-        return UserDTO::fromUser(
-            new User(
-                new UserId($userId),
-                Email::fromString('test@example.com'),
-                'Test',
-                'User',
-                new DateTimeValue('2026-01-01 00:00:00'),
-                null,
-                null,
-            ),
-        )->withRoles([]);
     }
 }

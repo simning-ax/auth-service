@@ -29,7 +29,7 @@ class RequestOneTimeCodeHandler extends OneTimeCodeHandler {
         $oneTimeCode = new OneTimeCode(
             new OneTimeCodeId(),
             $user->getId(),
-            (string) hash('sha256', $otp),
+            (string)hash('sha256', $otp),
             new DateTimeValue('+10 minutes'),
             null,
             new DateTimeValue('now'),

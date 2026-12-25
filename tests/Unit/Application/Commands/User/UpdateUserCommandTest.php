@@ -17,7 +17,6 @@ final class UpdateUserCommandTest extends TestCase {
             'lastName' => 'Name',
             'createdAt' => '2026-01-01 10:00:00',
         ];
-        ;
         $command = UpdateUserCommand::fromRequest($data);
 
         self::assertSame('test@example.com', $command->email);

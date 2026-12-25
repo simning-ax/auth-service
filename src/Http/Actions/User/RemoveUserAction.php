@@ -36,7 +36,7 @@ class RemoveUserAction extends UserAction {
             throw new ForbiddenException('Saknar behörighet att radera användare permanent', );
         }
 
-        $this->handler->removeUser($userId);
+        $this->handler->removeUser($userId, $currentUser);
 
         return $this->response->withStatus(204);
     }

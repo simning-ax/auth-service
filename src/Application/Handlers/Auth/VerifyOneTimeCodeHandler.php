@@ -63,7 +63,7 @@ class VerifyOneTimeCodeHandler extends OneTimeCodeHandler {
             $user,
             $roles,
         );
-        $refreshToken = $this->jwtService->createRefreshToken($user, );
+        $refreshToken = $this->jwtService->createRefreshToken($user);
 
         return new AuthenticationDTO(
             $accessToken,

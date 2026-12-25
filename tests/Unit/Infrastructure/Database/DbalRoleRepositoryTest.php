@@ -154,14 +154,6 @@ final class DbalRoleRepositoryTest extends DatabaseBaseTestCase {
         self::assertFalse($row);
     }
 
-    protected function setUp() : void {
-        parent::setUp();
-
-        $this->loadSchema('roles');
-
-        $this->repository = new DbalRoleRepository($this->connection);
-    }
-
     public function testSaveThrowsRoleAlreadyExistsException() : void {
         $this->seed('roles', [
             [
@@ -184,5 +176,13 @@ final class DbalRoleRepositoryTest extends DatabaseBaseTestCase {
         $this->expectException(RoleAlreadyExistsException::class);
 
         $this->repository->save($role);
+    }
+
+    protected function setUp() : void {
+        parent::setUp();
+
+        $this->loadSchema('roles');
+
+        $this->repository = new DbalRoleRepository($this->connection);
     }
 }

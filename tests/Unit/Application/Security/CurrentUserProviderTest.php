@@ -56,6 +56,18 @@ class CurrentUserProviderTest extends TestCase {
         self::assertSame(0, $currentUser->getMaxAdminLevel());
     }
 
+    private function createUser() : User {
+        return new User(
+            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
+            Email::fromString('test@example.com'),
+            'User',
+            'Name',
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+            null,
+        );
+    }
+
     public function testCreatesCurrentUserWithOneRole() : void {
         $user = $this->createUser();
 
@@ -87,6 +99,21 @@ class CurrentUserProviderTest extends TestCase {
         self::assertTrue($currentUser->hasRole('Trainer'));
         self::assertTrue($currentUser->canManageRole(10));
         self::assertFalse($currentUser->canManageRole(11));
+    }
+
+    private function createRole(
+        string $id,
+        string $name,
+        int $adminLevel,
+    ) : Role {
+        return new Role(
+            new RoleId($id),
+            $name,
+            $name . ' role',
+            $adminLevel,
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+        );
     }
 
     public function testUsesHighestAdminLevelFromMultipleRoles() : void {
@@ -159,33 +186,6 @@ class CurrentUserProviderTest extends TestCase {
         self::assertSame(
             [Permission::USER_READ, Permission::USER_CREATE, ],
             $currentUser->getPermissions(),
-        );
-    }
-
-    private function createUser() : User {
-        return new User(
-            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
-            Email::fromString('test@example.com'),
-            'User',
-            'Name',
-            new DateTimeValue('2026-01-01 00:00:00'),
-            null,
-            null,
-        );
-    }
-
-    private function createRole(
-        string $id,
-        string $name,
-        int $adminLevel,
-    ) : Role {
-        return new Role(
-            new RoleId($id),
-            $name,
-            $name . ' role',
-            $adminLevel,
-            new DateTimeValue('2026-01-01 00:00:00'),
-            null,
         );
     }
 }

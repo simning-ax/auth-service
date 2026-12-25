@@ -49,9 +49,7 @@ final class GetUserRoleHandlerTest extends TestCase {
             $roleRepository,
         );
 
-        $result = $handler->getRoles(
-            new UserId('660e8400-e29b-41d4-a716-446655440000'),
-        );
+        $result = $handler->getRoles(new UserId('660e8400-e29b-41d4-a716-446655440000'));
 
         self::assertCount(1, $result);
         self::assertInstanceOf(RoleDTO::class, $result[0]);
@@ -59,7 +57,6 @@ final class GetUserRoleHandlerTest extends TestCase {
 
     public function testGetRolesReturnsEmptyArrayWhenNoRolesExist() : void {
         $repository = $this->createMock(UserRoleRepository::class);
-
         $repository
             ->expects($this->once())
             ->method('getRoles')
@@ -74,9 +71,7 @@ final class GetUserRoleHandlerTest extends TestCase {
             $roleRepository,
         );
 
-        $result = $handler->getRoles(
-            new UserId('660e8400-e29b-41d4-a716-446655440000'),
-        );
+        $result = $handler->getRoles(new UserId('660e8400-e29b-41d4-a716-446655440000'));
 
         self::assertSame([], $result);
     }
@@ -93,7 +88,6 @@ final class GetUserRoleHandlerTest extends TestCase {
         );
 
         $repository = $this->createMock(UserRoleRepository::class);
-
         $repository
             ->expects($this->once())
             ->method('getUsers')
@@ -123,7 +117,6 @@ final class GetUserRoleHandlerTest extends TestCase {
 
     public function testGetUsersReturnsEmptyArrayWhenNoUsersExist() : void {
         $repository = $this->createMock(UserRoleRepository::class);
-
         $repository
             ->expects($this->once())
             ->method('getUsers')
@@ -131,16 +124,13 @@ final class GetUserRoleHandlerTest extends TestCase {
 
         $userRepository = $this->createMock(UserRepository::class);
         $roleRepository = $this->createMock(RoleRepository::class);
-
         $handler = new GetUserRolesHandler(
             $repository,
             $userRepository,
             $roleRepository,
         );
 
-        $result = $handler->getUsers(
-            new RoleId('550e8400-e29b-41d4-a716-446655440000'),
-        );
+        $result = $handler->getUsers(new RoleId('550e8400-e29b-41d4-a716-446655440000'));
 
         self::assertSame([], $result);
     }

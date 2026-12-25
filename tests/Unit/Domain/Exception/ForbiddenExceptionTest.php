@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Exception;
 
 use App\Domain\Exception\ForbiddenException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 class ForbiddenExceptionTest extends TestCase {
     public function testCanBeInstantiated() : void {
@@ -23,7 +24,7 @@ class ForbiddenExceptionTest extends TestCase {
     public function testExtendsRuntimeException() : void {
         $exception = new ForbiddenException('Test');
 
-        $this->assertInstanceOf(\RuntimeException::class, $exception);
+        $this->assertInstanceOf(RuntimeException::class, $exception);
     }
 
     public function testDetailsAreStored() : void {

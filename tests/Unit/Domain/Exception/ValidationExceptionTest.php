@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain\Exception;
 
 use App\Domain\Exception\ValidationException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 class ValidationExceptionTest extends TestCase {
     public function testCanBeInstantiated() : void {
@@ -23,7 +24,7 @@ class ValidationExceptionTest extends TestCase {
     public function testExtendsRuntimeException() : void {
         $exception = new ValidationException('Test');
 
-        $this->assertInstanceOf(\RuntimeException::class, $exception);
+        $this->assertInstanceOf(RuntimeException::class, $exception);
     }
 
     public function testDetailsAreStored() : void {

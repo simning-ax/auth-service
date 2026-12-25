@@ -41,6 +41,26 @@ final class DeleteRoleHandlerTest extends TestCase {
         $handler->handle($roleId, $currentUser);
     }
 
+    private function createRole(RoleId $roleId, string $name, int $adminLevel) : Role {
+        return new Role(
+            $roleId,
+            $name,
+            $name . ' role',
+            $adminLevel,
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+        );
+    }
+
+    private function createCurrentUser(int $maxAdminLevel) : CurrentUser {
+        return new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
+            [],
+            [Permission::ROLE_DELETE->value],
+            $maxAdminLevel,
+        );
+    }
+
     public function testAllowsDeletingRoleWithLowerAdminLevel() : void {
         $roleId = new RoleId('660e8400-e29b-41d4-a716-446655440000', );
 
@@ -115,25 +135,5 @@ final class DeleteRoleHandlerTest extends TestCase {
         $this->expectException(ForbiddenException::class);
 
         $handler->handle($roleId, $currentUser);
-    }
-
-    private function createRole(RoleId $roleId, string $name, int $adminLevel) : Role {
-        return new Role(
-            $roleId,
-            $name,
-            $name . ' role',
-            $adminLevel,
-            new DateTimeValue('2026-01-01 00:00:00'),
-            null,
-        );
-    }
-
-    private function createCurrentUser(int $maxAdminLevel) : CurrentUser {
-        return new CurrentUser(
-            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
-            [],
-            [Permission::ROLE_DELETE->value],
-            $maxAdminLevel,
-        );
     }
 }

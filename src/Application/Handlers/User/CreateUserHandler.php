@@ -6,6 +6,7 @@ namespace App\Application\Handlers\User;
 
 use App\Application\Commands\User\CreateUserCommand;
 use App\Application\Handlers\UserRole\SaveUserRoleHandler;
+use App\Application\Security\CurrentUser;
 use App\Domain\DataTransportObjects\User\UserDTO;
 use App\Domain\Entities\User;
 use App\Domain\Exception\UserAlreadyExistsException;
@@ -13,13 +14,14 @@ use App\Domain\Repositories\UserRepository;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\UserId;
+use Throwable;
 
 class CreateUserHandler extends UserHandler {
     public function __construct(UserRepository $repository, private SaveUserRoleHandler $saveUserRoleHandler) {
         parent::__construct($repository);
     }
 
-    public function handle(CreateUserCommand $command) : UserDTO {
+    public function handle(CreateUserCommand $command, CurrentUser $currentUser) : UserDTO {
         $this->repository->beginTransaction();
         try {
             if ($this->repository->existsByEmail($command->email)) {
@@ -38,11 +40,11 @@ class CreateUserHandler extends UserHandler {
 
             $this->repository->save($user);
 
-            $this->saveUserRoleHandler->saveAll($user->getId(), $command->roles);
+            $this->saveUserRoleHandler->saveAll($user->getId(), $command->roles, $currentUser);
 
             $this->repository->commit();
 
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->repository->rollBack();
             throw $e;
         }

@@ -114,6 +114,24 @@ final class VerifyOneTimeCodeHandlerTest extends TestCase {
         );
     }
 
+    private function createUser() : User {
+        return new User(
+            new UserId(
+                '550e8400-e29b-41d4-a716-446655440000',
+            ),
+            new Email(
+                'test@example.com',
+            ),
+            'User',
+            'Name',
+            new DateTimeValue(
+                '2026-01-01 00:00:00',
+            ),
+            null,
+            null,
+        );
+    }
+
     public function testHandleThrowsValidationExceptionWhenCodeIsInvalid() : void {
         $user = $this->createUser();
 
@@ -319,24 +337,6 @@ final class VerifyOneTimeCodeHandlerTest extends TestCase {
                 new Email('test@example.com'),
                 '123456',
             ),
-        );
-    }
-
-    private function createUser() : User {
-        return new User(
-            new UserId(
-                '550e8400-e29b-41d4-a716-446655440000',
-            ),
-            new Email(
-                'test@example.com',
-            ),
-            'User',
-            'Name',
-            new DateTimeValue(
-                '2026-01-01 00:00:00',
-            ),
-            null,
-            null,
         );
     }
 }

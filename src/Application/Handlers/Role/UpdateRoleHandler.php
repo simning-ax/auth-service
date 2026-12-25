@@ -10,6 +10,7 @@ use App\Domain\DataTransportObjects\Role\RoleDTO;
 use App\Domain\Exception\ForbiddenException;
 use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Domain\ValueObjects\DateTimeValue;
+use Throwable;
 
 class UpdateRoleHandler extends RoleHandler {
     public function handle(UpdateRoleCommand $command, CurrentUser $currentUser) : RoleDTO {
@@ -38,7 +39,7 @@ class UpdateRoleHandler extends RoleHandler {
         } catch (RoleAlreadyExistsException $e) {
             $this->repository->rollBack();
             throw $e;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->repository->rollBack();
             throw $e;
         }

@@ -58,6 +58,21 @@ final class OneTimeCodeTest extends TestCase {
         );
     }
 
+    private function createEntity() : OneTimeCode {
+        return new OneTimeCode(
+            new OneTimeCodeId(
+                '550e8400-e29b-41d4-a716-446655440000',
+            ),
+            new UserId(
+                '660e8400-e29b-41d4-a716-446655440000',
+            ),
+            'hash',
+            new DateTimeValue('+1 day'),
+            null,
+            new DateTimeValue('2026-01-01 00:00:00'),
+        );
+    }
+
     public function testGetters() : void {
         $entity = $this->createEntity();
 
@@ -191,21 +206,6 @@ final class OneTimeCodeTest extends TestCase {
         self::assertArrayHasKey(
             'createdAt',
             $json,
-        );
-    }
-
-    private function createEntity() : OneTimeCode {
-        return new OneTimeCode(
-            new OneTimeCodeId(
-                '550e8400-e29b-41d4-a716-446655440000',
-            ),
-            new UserId(
-                '660e8400-e29b-41d4-a716-446655440000',
-            ),
-            'hash',
-            new DateTimeValue('+1 day'),
-            null,
-            new DateTimeValue('2026-01-01 00:00:00'),
         );
     }
 }

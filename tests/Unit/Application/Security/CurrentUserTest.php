@@ -32,6 +32,15 @@ class CurrentUserTest extends TestCase {
         self::assertTrue($currentUser->hasRole('Admin'));
     }
 
+    private function createCurrentUser() : CurrentUser {
+        return new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
+            ['Admin', 'Leader'],
+            [Permission::USER_READ->value, Permission::USER_CREATE->value, ],
+            50,
+        );
+    }
+
     public function testHasRoleReturnsFalseForMissingRole() : void {
         $currentUser = $this->createCurrentUser();
 
@@ -93,14 +102,5 @@ class CurrentUserTest extends TestCase {
         $currentUser = $this->createCurrentUser();
 
         self::assertFalse($currentUser->canManageRole(100));
-    }
-
-    private function createCurrentUser() : CurrentUser {
-        return new CurrentUser(
-            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
-            ['Admin', 'Leader'],
-            [Permission::USER_READ->value, Permission::USER_CREATE->value, ],
-            50,
-        );
     }
 }

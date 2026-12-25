@@ -15,29 +15,6 @@ use Tests\Unit\Infrastructure\Database\DatabaseBaseTestCase;
 final class DbalOneTimeCodeRepositoryTest extends DatabaseBaseTestCase {
     private DbalOneTimeCodeRepository $repository;
 
-    protected function setUp() : void {
-        parent::setUp();
-
-        $this->loadSchema('users');
-        $this->loadSchema('one_time_codes');
-
-        $this->seed('users', [
-            [
-                'id' => '11111111-1111-1111-1111-111111111111',
-                'email' => 'test@example.com',
-                'first_name' => 'Test',
-                'last_name' => 'User',
-                'created_at' => '2026-01-01 00:00:00',
-                'updated_at' => null,
-                'deleted_at' => null,
-            ],
-        ]);
-
-        $this->repository = new DbalOneTimeCodeRepository(
-            $this->connection,
-        );
-    }
-
     public function testSaveCreatesOneTimeCode() : void {
         $code = new OneTimeCode(
             new OneTimeCodeId(
@@ -240,6 +217,29 @@ final class DbalOneTimeCodeRepositoryTest extends DatabaseBaseTestCase {
         self::assertSame(
             '2026-02-01 00:00:00',
             $row['consumed_at'],
+        );
+    }
+
+    protected function setUp() : void {
+        parent::setUp();
+
+        $this->loadSchema('users');
+        $this->loadSchema('one_time_codes');
+
+        $this->seed('users', [
+            [
+                'id' => '11111111-1111-1111-1111-111111111111',
+                'email' => 'test@example.com',
+                'first_name' => 'Test',
+                'last_name' => 'User',
+                'created_at' => '2026-01-01 00:00:00',
+                'updated_at' => null,
+                'deleted_at' => null,
+            ],
+        ]);
+
+        $this->repository = new DbalOneTimeCodeRepository(
+            $this->connection,
         );
     }
 }

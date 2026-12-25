@@ -6,6 +6,7 @@ namespace Tests\Unit\Http\Actions;
 
 use App\Domain\Exception\DomainRecordNotFoundException;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Slim\Exception\HttpBadRequestException;
@@ -47,7 +48,7 @@ class ActionTest extends TestCase {
         $this->expectException(HttpNotFoundException::class);
 
         $action = new class($this->createLogger()) extends ActionDummy {
-            protected function action() : \Psr\Http\Message\ResponseInterface {
+            protected function action() : ResponseInterface {
                 throw new DomainRecordNotFoundException('Not found');
             }
         };

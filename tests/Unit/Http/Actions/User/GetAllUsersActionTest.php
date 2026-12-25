@@ -15,6 +15,7 @@ use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\UserId;
 use App\Http\Actions\User\GetAllUsersAction;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -83,6 +84,22 @@ final class GetAllUsersActionTest extends TestCase {
         self::assertSame('b@test.com', $payload['data'][1]['email']);
     }
 
+    /**
+     * @param ResponseInterface $response
+     * @return array<string, mixed>
+     */
+    private function decodeJsonResponse($response) : array {
+        $body = (string)$response->getBody();
+
+        self::assertNotSame('', $body);
+
+        $decoded = json_decode($body, true);
+
+        self::assertIsArray($decoded);
+
+        return $decoded;
+    }
+
     public function testAllowsUserWithReadPermission() : void {
         $handler = $this->createMock(GetUserHandler::class);
 
@@ -114,7 +131,7 @@ final class GetAllUsersActionTest extends TestCase {
         self::assertSame(200, $result->getStatusCode());
 
         $payload = json_decode(
-            (string) $result->getBody(),
+            (string)$result->getBody(),
             true,
             512,
             JSON_THROW_ON_ERROR,
@@ -152,21 +169,5 @@ final class GetAllUsersActionTest extends TestCase {
         $this->expectException(ForbiddenException::class);
 
         $action($request, $response, []);
-    }
-
-    /**
-     * @param \Psr\Http\Message\ResponseInterface $response
-     * @return array<string, mixed>
-     */
-    private function decodeJsonResponse($response) : array {
-        $body = (string)$response->getBody();
-
-        self::assertNotSame('', $body);
-
-        $decoded = json_decode($body, true);
-
-        self::assertIsArray($decoded);
-
-        return $decoded;
     }
 }

@@ -11,10 +11,13 @@ use App\Domain\Exception\NotFoundException;
 use App\Domain\Exception\RecordExistsException;
 use App\Domain\Exception\UnauthorizedException;
 use App\Domain\Exception\ValidationException;
+use JsonException;
 use Monolog\Logger;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
+use RuntimeException;
 use Slim\Psr7\Factory\ServerRequestFactory;
+use Throwable;
 
 class ErrorHandlerTest extends TestCase {
     public function testValidationException() : void {
@@ -26,9 +29,9 @@ class ErrorHandlerTest extends TestCase {
 
     /**
      * @return array<string, mixed>
-     * @throws \JsonException
+     * @throws JsonException
      */
-    private function handle(\Throwable $exception) : array {
+    private function handle(Throwable $exception) : array {
         $logger = $this->createLogger();
 
         $handler = new ErrorHandler($logger);
@@ -87,7 +90,7 @@ class ErrorHandlerTest extends TestCase {
     }
 
     public function testUnknownExceptionDefaultsTo500() : void {
-        $result = $this->handle(new \RuntimeException('Unknown'));
+        $result = $this->handle(new RuntimeException('Unknown'));
 
         $this->assertSame(500, $result['status']);
         $this->assertSame('RuntimeException', $result['json']['error']['type']);

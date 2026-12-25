@@ -15,6 +15,7 @@ use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Domain\ValueObjects\UserId;
 use App\Infrastructure\Database\DbalRoleRepository;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class UpdateRoleHandlerTest extends TestCase {
     public function testHandleUpdateRoleSuccessfully() : void {
@@ -55,6 +56,35 @@ final class UpdateRoleHandlerTest extends TestCase {
         self::assertSame('Test role', $json['name']);
         self::assertSame('Test Role', $json['description']);
         self::assertSame(20, $json['adminLevel']);
+    }
+
+    private function createCommand(int $adminLevel) : UpdateRoleCommand {
+        return UpdateRoleCommand::fromRequest([
+            'id' => '550e8400-e29b-41d4-a716-446655440000',
+            'name' => 'Test role',
+            'description' => 'Test Role',
+            'adminLevel' => $adminLevel,
+            'createdAt' => '2026-01-01 10:00:00',
+        ]);
+    }
+
+    private function createRole(int $adminLevel) : Role {
+        return Role::fromDBRow([
+            'id' => '550e8400-e29b-41d4-a716-446655440000',
+            'name' => 'Test role',
+            'description' => 'Test Role',
+            'admin_level' => (string)$adminLevel,
+            'created_at' => '2026-01-01 10:00:00',
+        ]);
+    }
+
+    private function createCurrentUser(int $maxAdminLevel) : CurrentUser {
+        return new CurrentUser(
+            new UserId('660e8400-e29b-41d4-a716-446655440000', ),
+            [],
+            [Permission::ROLE_UPDATE->value],
+            $maxAdminLevel,
+        );
     }
 
     public function testAllowsUpdatingRoleToSameAdminLevel() : void {
@@ -185,45 +215,16 @@ final class UpdateRoleHandlerTest extends TestCase {
             ->expects($this->once())
             ->method('save')
             ->willThrowException(
-                new \RuntimeException('DB error'),
+                new RuntimeException('DB error'),
             );
 
         $handler = new UpdateRoleHandler($repository);
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
 
         $handler->handle(
             $this->createCommand(20),
             $this->createCurrentUser(50),
-        );
-    }
-
-    private function createCommand(int $adminLevel) : UpdateRoleCommand {
-        return UpdateRoleCommand::fromRequest([
-            'id' => '550e8400-e29b-41d4-a716-446655440000',
-            'name' => 'Test role',
-            'description' => 'Test Role',
-            'adminLevel' => $adminLevel,
-            'createdAt' => '2026-01-01 10:00:00',
-        ]);
-    }
-
-    private function createRole(int $adminLevel) : Role {
-        return Role::fromDBRow([
-            'id' => '550e8400-e29b-41d4-a716-446655440000',
-            'name' => 'Test role',
-            'description' => 'Test Role',
-            'admin_level' => (string)$adminLevel,
-            'created_at' => '2026-01-01 10:00:00',
-        ]);
-    }
-
-    private function createCurrentUser(int $maxAdminLevel) : CurrentUser {
-        return new CurrentUser(
-            new UserId('660e8400-e29b-41d4-a716-446655440000', ),
-            [],
-            [Permission::ROLE_UPDATE->value],
-            $maxAdminLevel,
         );
     }
 }

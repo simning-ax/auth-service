@@ -13,6 +13,7 @@ use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Domain\Exception\ValidationException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 class CreateRoleAction extends RoleAction {
     public function __construct(LoggerInterface $logger, private CreateRoleHandler $handler) {
@@ -21,7 +22,7 @@ class CreateRoleAction extends RoleAction {
 
     /**
      * @throws RoleAlreadyExistsException
-     * @throws \Throwable
+     * @throws Throwable
      */
     protected function action() : Response {
         $data = (array)$this->request->getParsedBody();

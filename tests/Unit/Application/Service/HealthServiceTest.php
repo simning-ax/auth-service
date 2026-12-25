@@ -8,6 +8,7 @@ namespace Tests\Unit\Application\Services;
 use App\Application\Services\HealthService;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class HealthServiceTest extends TestCase {
     public function testReturnsOkWhenDatabaseIsReachable() : void {
@@ -38,7 +39,7 @@ final class HealthServiceTest extends TestCase {
             ->method('executeQuery')
             ->with('SELECT 1')
             ->willThrowException(
-                new \RuntimeException('Database unavailable'),
+                new RuntimeException('Database unavailable'),
             );
 
         $service = new HealthService($connection);

@@ -98,6 +98,21 @@ final class CreateRoleActionTest extends TestCase {
         );
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function decodeJsonResponse(ResponseInterface $response) : array {
+        $body = (string)$response->getBody();
+
+        self::assertNotSame('', $body);
+
+        $decoded = json_decode($body, true);
+
+        self::assertIsArray($decoded);
+
+        return $decoded;
+    }
+
     public function testCreateRoleAndThrowsExceptionWhenRequestBodyIsInvalid() : void {
         $logger = $this->createMock(LoggerInterface::class);
 
@@ -242,20 +257,5 @@ final class CreateRoleActionTest extends TestCase {
         $this->expectException(ForbiddenException::class);
 
         $action($request, $response, []);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function decodeJsonResponse(ResponseInterface $response) : array {
-        $body = (string)$response->getBody();
-
-        self::assertNotSame('', $body);
-
-        $decoded = json_decode($body, true);
-
-        self::assertIsArray($decoded);
-
-        return $decoded;
     }
 }

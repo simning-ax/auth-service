@@ -14,16 +14,6 @@ use App\Infrastructure\Database\DbalUserRoleRepository;
 final class DbalUserRoleRepositoryTest extends DatabaseBaseTestCase {
     private DbalUserRoleRepository $repository;
 
-    protected function setUp() : void {
-        parent::setUp();
-
-        $this->loadSchema('roles');
-        $this->loadSchema('users');
-        $this->loadSchema('user_roles');
-
-        $this->repository = new DbalUserRoleRepository($this->connection);
-    }
-
     public function testSaveCreatesUserRole() : void {
         $this->seed('users', [
             [
@@ -204,5 +194,15 @@ final class DbalUserRoleRepositoryTest extends DatabaseBaseTestCase {
 
         self::assertSame(1, (int)$count);
 
+    }
+
+    protected function setUp() : void {
+        parent::setUp();
+
+        $this->loadSchema('roles');
+        $this->loadSchema('users');
+        $this->loadSchema('user_roles');
+
+        $this->repository = new DbalUserRoleRepository($this->connection);
     }
 }

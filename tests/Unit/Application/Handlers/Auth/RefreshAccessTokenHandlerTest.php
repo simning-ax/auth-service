@@ -16,6 +16,7 @@ use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\RoleId;
 use App\Domain\ValueObjects\UserId;
+use Firebase\JWT\ExpiredException;
 use PHPUnit\Framework\TestCase;
 
 final class RefreshAccessTokenHandlerTest extends TestCase {
@@ -88,6 +89,18 @@ final class RefreshAccessTokenHandlerTest extends TestCase {
         self::assertInstanceOf(AuthenticationDTO::class, $result);
     }
 
+    private function createUser() : User {
+        return new User(
+            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
+            Email::fromString('test@example.com'),
+            'User',
+            'Name',
+            new DateTimeValue('2026-01-01 00:00:00', ),
+            null,
+            null,
+        );
+    }
+
     public function testHandleThrowsExceptionWhenTokenIsNotRefresh() : void {
         $jwtService = $this->createMock(
             JwtService::class,
@@ -149,18 +162,6 @@ final class RefreshAccessTokenHandlerTest extends TestCase {
         );
     }
 
-    private function createUser() : User {
-        return new User(
-            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
-            Email::fromString('test@example.com', ),
-            'User',
-            'Name',
-            new DateTimeValue('2026-01-01 00:00:00', ),
-            null,
-            null,
-        );
-    }
-
     public function testHandleThrowsValidationExceptionForExpiredToken() : void {
         $jwtService = $this->createMock(
             JwtService::class,
@@ -170,7 +171,7 @@ final class RefreshAccessTokenHandlerTest extends TestCase {
             ->expects($this->once())
             ->method('verify')
             ->willThrowException(
-                new \Firebase\JWT\ExpiredException(
+                new ExpiredException(
                     'Expired token',
                 ),
             );
