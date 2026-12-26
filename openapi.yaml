@@ -560,7 +560,21 @@ paths:
                     example: 401
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
-
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Role already exists
           content:
@@ -629,6 +643,21 @@ paths:
                     example: 401
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
   /roles/{id}:
     get:
@@ -680,6 +709,21 @@ paths:
                   statusCode:
                     type: integer
                     example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -746,7 +790,21 @@ paths:
                     example: 401
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
-
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Role not found
           content:
@@ -820,6 +878,21 @@ paths:
                   statusCode:
                     type: integer
                     example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':

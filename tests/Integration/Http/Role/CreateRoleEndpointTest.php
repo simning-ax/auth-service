@@ -6,11 +6,14 @@ namespace Tests\Integration\Http\Role;
 
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Tests\Integration\BaseApiTestCases;
-use Tests\Integration\OpenApi\OpenApiValidator;
 
 final class CreateRoleEndpointTest extends BaseApiTestCases {
+    private const CURRENT_USER_ID = '550e8400-e29b-41d4-a716-446655440000';
+    private const ROLE_ID = '11111111-1111-1111-1111-111111111111';
+
     public function testReturns201WhenRequestIsValid() : void {
-        $this->loadSchema('roles');
+        $this->seedCurrentUser();
+
         $requestBody = [
             'name' => 'Test',
             'description' => 'Test role',
@@ -19,7 +22,8 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('POST', '/roles')
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.create')
             ->withHeader('Content-Type', 'application/json');
 
         $request->getBody()->write(
@@ -33,56 +37,110 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
         self::assertSame(201, $response->getStatusCode());
 
         $this->validateRequest($request);
-        $this->validateResponse(
-            '/roles',
-            'post',
-            $response,
-        );
+        $this->validateResponse('/roles', 'post', $response);
     }
 
-    public function testReturns409WhenRoleAlreadyExists() : void {
+    private function seedCurrentUser() : void {
+        $this->loadSchema('users');
         $this->loadSchema('roles');
+        $this->loadSchema('user_roles');
+
+        $this->seed('users', [
+            [
+                'id' => self::CURRENT_USER_ID,
+                'email' => 'admin@example.com',
+                'first_name' => 'Admin',
+                'last_name' => 'User',
+                'created_at' => '2026-06-10 10:00:00',
+                'updated_at' => null,
+                'deleted_at' => null,
+            ],
+        ]);
 
         $this->seed('roles', [
             [
-                'id' => '550e8400-e29b-41d4-a716-446655440000',
+                'id' => self::ROLE_ID,
+                'name' => 'Administrator',
+                'description' => 'Administrator role',
+                'admin_level' => 50,
+                'created_at' => '2026-06-10 10:00:00',
+                'updated_at' => null,
+            ],
+        ]);
+
+        $this->seed('user_roles', [
+            [
+                'user_id' => self::CURRENT_USER_ID,
+                'role_id' => self::ROLE_ID,
+            ],
+        ]);
+    }
+
+    public function testReturns201WhenCreatingRoleAboveOwnAdminLevel() : void {
+        $this->seedCurrentUser();
+
+        $requestBody = [
+            'name' => 'SuperAdministrator',
+            'description' => 'High level administrator role',
+            'adminLevel' => 100,
+        ];
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.create')
+            ->withHeader('Content-Type', 'application/json');
+
+        $request->getBody()->write(
+            json_encode($requestBody, JSON_THROW_ON_ERROR),
+        );
+
+        $request = $request->withParsedBody($requestBody);
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(201, $response->getStatusCode());
+
+        $this->validateRequest($request);
+        $this->validateResponse('/roles', 'post', $response);
+    }
+
+    public function testReturns409WhenRoleAlreadyExists() : void {
+        $this->seedCurrentUser();
+
+        $this->seed('roles', [
+            [
+                'id' => '22222222-2222-2222-2222-222222222222',
                 'name' => 'Test',
                 'description' => 'Test role',
                 'admin_level' => 1,
             ],
         ]);
 
-        $requestBody = [
-            'name' => 'Test',
-            'description' => 'Test role',
-            'adminLevel' => 1,
-        ];
-        $request = new ServerRequestFactory()
+        $request = (new ServerRequestFactory())
             ->createServerRequest('POST', '/roles')
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
-            ->withParsedBody($requestBody);
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.create')
+            ->withParsedBody([
+                'name' => 'Test',
+                'description' => 'Test role',
+                'adminLevel' => 1,
+            ]);
 
         $response = $this->app->handle($request);
 
         self::assertSame(409, $response->getStatusCode());
 
-        $validator = new OpenApiValidator();
-
-        $validator->validateResponse(
-            '/roles',
-            'post',
-            $response,
-        );
-
-
+        $this->validateResponse('/roles', 'post', $response);
     }
 
     public function testReturns422WhenValidationFails() : void {
-        $this->loadSchema('roles');
+        $this->seedCurrentUser();
 
-        $request = new ServerRequestFactory()
+        $request = (new ServerRequestFactory())
             ->createServerRequest('POST', '/roles')
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000')
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.create')
             ->withParsedBody([
                 'name' => '',
                 'description' => '',
@@ -93,28 +151,24 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
 
         self::assertSame(422, $response->getStatusCode());
 
-        $validator = new OpenApiValidator();
-
-        $validator->validateResponse(
-            '/roles',
-            'post',
-            $response,
-        );
+        $this->validateResponse('/roles', 'post', $response);
     }
 
-    public function testReturns401WithoutAuthentication() : void {
+    public function testReturns403WithoutPermission() : void {
+        $this->seedCurrentUser();
+
         $request = (new ServerRequestFactory())
-            ->createServerRequest(
-                'POST',
-                '/roles',
-            );
+            ->createServerRequest('POST', '/roles')
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withParsedBody([
+                'name' => 'Test',
+                'description' => 'Test role',
+                'adminLevel' => 1,
+            ]);
 
         $response = $this->app->handle($request);
 
-        self::assertSame(
-            401,
-            $response->getStatusCode(),
-        );
+        self::assertSame(403, $response->getStatusCode());
 
         $payload = json_decode(
             (string)$response->getBody(),
@@ -122,21 +176,35 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
         );
 
         self::assertIsArray($payload);
-
+        self::assertSame(403, $payload['statusCode']);
         self::assertSame(
-            401,
-            $payload['statusCode'],
+            'ForbiddenException',
+            $payload['error']['type'],
         );
 
+        $this->validateResponse('/roles', 'post', $response);
+    }
+
+    public function testReturns401WithoutAuthentication() : void {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(401, $response->getStatusCode());
+
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+        self::assertSame(401, $payload['statusCode']);
         self::assertSame(
             'UnauthorizedException',
             $payload['error']['type'],
         );
 
-        $this->validateResponse(
-            '/roles',
-            'POST',
-            $response,
-        );
+        $this->validateResponse('/roles', 'POST', $response);
     }
 }

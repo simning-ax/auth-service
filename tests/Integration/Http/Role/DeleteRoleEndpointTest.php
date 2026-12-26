@@ -4,34 +4,25 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Http\Role;
 
-use Doctrine\DBAL\Exception;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Tests\Integration\BaseApiTestCases;
-use Tests\Integration\OpenApi\OpenApiValidator;
 
 final class DeleteRoleEndpointTest extends BaseApiTestCases {
-    /**
-     * @throws Exception
-     */
-    public function testReturns204WhenRoleIsDeleted() : void {
-        $this->loadSchema('roles');
+    private const CURRENT_USER_ID = '550e8400-e29b-41d4-a716-446655440000';
+    private const CURRENT_ROLE_ID = '11111111-1111-1111-1111-111111111111';
+    private const TARGET_ROLE_ID = '22222222-2222-2222-2222-222222222222';
 
-        $this->seed('roles', [
-            [
-                'id' => '550e8400-e29b-41d4-a716-446655440000',
-                'name' => 'Test Role',
-                'description' => 'A test role',
-                'admin_level' => 1,
-                'created_at' => '2026-06-10 10:00:00',
-                'updated_at' => '2026-06-10 10:00:00',
-            ],
-        ]);
+    public function testReturns204WhenRoleIsDeleted() : void {
+        $this->seedCurrentUser();
+        $this->seedTargetRole();
+
         $request = (new ServerRequestFactory())
             ->createServerRequest(
                 'DELETE',
-                '/roles/550e8400-e29b-41d4-a716-446655440000',
+                '/roles/' . self::TARGET_ROLE_ID,
             )
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.delete');
 
         $response = $this->app->handle($request);
 
@@ -41,59 +32,99 @@ final class DeleteRoleEndpointTest extends BaseApiTestCases {
         $count = $this->connection
             ->executeQuery(
                 'SELECT COUNT(*) FROM roles WHERE id = ?',
-                ['550e8400-e29b-41d4-a716-446655440000'],
+                [self::TARGET_ROLE_ID],
             )
             ->fetchOne();
 
         self::assertSame(0, (int)$count);
 
         $this->validateRequest($request);
-        $this->validateResponse(
-            '/roles/{id}',
-            'delete',
-            $response,
-        );
+        $this->validateResponse('/roles/{id}', 'delete', $response);
     }
 
-    public function testReturns404WhenRoleDoesNotExist() : void {
+    private function seedCurrentUser() : void {
+        $this->loadSchema('users');
         $this->loadSchema('roles');
+        $this->loadSchema('user_roles');
 
-        $request = new ServerRequestFactory()
-            ->createServerRequest(
-                'DELETE',
-                '/roles/550e8400-e29b-41d4-a716-446655440000',
-            )
-            ->withHeader('X-User-Id', '550e8400-e29b-41d4-a716-446655440000');
+        $this->seed('users', [
+            [
+                'id' => self::CURRENT_USER_ID,
+                'email' => 'admin@example.com',
+                'first_name' => 'Admin',
+                'last_name' => 'User',
+                'created_at' => '2026-06-10 10:00:00',
+                'updated_at' => null,
+                'deleted_at' => null,
+            ],
+        ]);
 
-        $response = $this->app->handle($request);
+        $this->seed('roles', [
+            [
+                'id' => self::CURRENT_ROLE_ID,
+                'name' => 'Administrator',
+                'description' => 'Administrator role',
+                'admin_level' => 50,
+                'created_at' => '2026-06-10 10:00:00',
+                'updated_at' => null,
+            ],
+        ]);
 
-        self::assertSame(
-            404,
-            $response->getStatusCode(),
-        );
-
-        $validator = new OpenApiValidator();
-
-        $validator->validateResponse(
-            '/roles/{id}',
-            'delete',
-            $response,
-        );
+        $this->seed('user_roles', [
+            [
+                'user_id' => self::CURRENT_USER_ID,
+                'role_id' => self::CURRENT_ROLE_ID,
+            ],
+        ]);
     }
 
-    public function testReturns401WithoutAuthentication() : void {
+    private function seedTargetRole(int $adminLevel = 1) : void {
+        $this->seed('roles', [
+            [
+                'id' => self::TARGET_ROLE_ID,
+                'name' => 'Test Role',
+                'description' => 'A test role',
+                'admin_level' => $adminLevel,
+                'created_at' => '2026-06-10 10:00:00',
+                'updated_at' => null,
+            ],
+        ]);
+    }
+
+    public function testReturns204WhenDeletingRoleAtOwnAdminLevel() : void {
+        $this->seedCurrentUser();
+        $this->seedTargetRole(adminLevel: 50);
+
         $request = (new ServerRequestFactory())
             ->createServerRequest(
                 'DELETE',
-                '/roles/550e8400-e29b-41d4-a716-446655440000',
-            );
+                '/roles/' . self::TARGET_ROLE_ID,
+            )
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.delete');
 
         $response = $this->app->handle($request);
 
-        self::assertSame(
-            401,
-            $response->getStatusCode(),
-        );
+        self::assertSame(204, $response->getStatusCode());
+
+        $this->validateResponse('/roles/{id}', 'delete', $response);
+    }
+
+    public function testReturns403WhenDeletingRoleAboveOwnAdminLevel() : void {
+        $this->seedCurrentUser();
+        $this->seedTargetRole(adminLevel: 100);
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'DELETE',
+                '/roles/' . self::TARGET_ROLE_ID,
+            )
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.delete');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(403, $response->getStatusCode());
 
         $payload = json_decode(
             (string)$response->getBody(),
@@ -101,21 +132,74 @@ final class DeleteRoleEndpointTest extends BaseApiTestCases {
         );
 
         self::assertIsArray($payload);
-
+        self::assertSame(403, $payload['statusCode']);
         self::assertSame(
-            401,
-            $payload['statusCode'],
+            'ForbiddenException',
+            $payload['error']['type'],
         );
 
+        $this->validateResponse('/roles/{id}', 'delete', $response);
+    }
+
+    public function testReturns403WithoutPermission() : void {
+        $this->seedCurrentUser();
+        $this->seedTargetRole();
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'DELETE',
+                '/roles/' . self::TARGET_ROLE_ID,
+            )
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID);
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(403, $response->getStatusCode());
+
+        $this->validateResponse('/roles/{id}', 'delete', $response);
+    }
+
+    public function testReturns404WhenRoleDoesNotExist() : void {
+        $this->seedCurrentUser();
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'DELETE',
+                '/roles/' . self::TARGET_ROLE_ID,
+            )
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.delete');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(404, $response->getStatusCode());
+
+        $this->validateResponse('/roles/{id}', 'delete', $response);
+    }
+
+    public function testReturns401WithoutAuthentication() : void {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'DELETE',
+                '/roles/' . self::TARGET_ROLE_ID,
+            );
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(401, $response->getStatusCode());
+
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+        self::assertSame(401, $payload['statusCode']);
         self::assertSame(
             'UnauthorizedException',
             $payload['error']['type'],
         );
 
-        $this->validateResponse(
-            '/roles/{id}',
-            'DELETE',
-            $response,
-        );
+        $this->validateResponse('/roles/{id}', 'delete', $response);
     }
 }
