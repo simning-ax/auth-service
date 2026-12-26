@@ -53,8 +53,8 @@ class DeleteUserRoleHandler extends UserRoleHandler {
         $role = $this->roleRepository->getById($roleId);
 
         // Kontrollera att användaren får hantera rollen
-        if (!$currentUser->canManageRole($role->getAdminLevel())) {
-            throw new ForbiddenException('Du får inte ta bort roller över din egen administrativa nivå', );
+        if (!$currentUser->canManageRole($role->getAdminLevel(), $userId)) {
+            throw new ForbiddenException('Du får inte ta bort rollen på grund av administrativa begränsningar', );
         }
 
         $userRole = new UserRole(

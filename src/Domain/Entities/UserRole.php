@@ -6,8 +6,9 @@ namespace App\Domain\Entities;
 
 use App\Domain\ValueObjects\RoleId;
 use App\Domain\ValueObjects\UserId;
+use JsonSerializable;
 
-class UserRole implements \JsonSerializable {
+class UserRole implements JsonSerializable {
     public function __construct(
         private UserId $userId,
         private RoleId $roleId,

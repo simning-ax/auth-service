@@ -11,9 +11,11 @@ use App\Domain\Exception\NotFoundException;
 use App\Domain\Exception\RecordExistsException;
 use App\Domain\Exception\UnauthorizedException;
 use App\Domain\Exception\ValidationException;
+use InvalidArgumentException;
 use Monolog\Logger;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use ReflectionClass;
 use Throwable;
 
 class ErrorHandler {
@@ -35,7 +37,7 @@ class ErrorHandler {
 
     private function mapStatus(Throwable $exception) : int {
         return match (true) {
-            $exception instanceof \InvalidArgumentException => 400,
+            $exception instanceof InvalidArgumentException => 400,
             $exception instanceof UnauthorizedException => 401,
             $exception instanceof ForbiddenException => 403,
             $exception instanceof NotFoundException => 404,
@@ -53,7 +55,7 @@ class ErrorHandler {
     private function buildPayload(Throwable $exception, int $status) : array {
         return ['statusCode' => $status,
             'error' => [
-                'type' => (new \ReflectionClass($exception))->getShortName(),
+                'type' => (new ReflectionClass($exception))->getShortName(),
                 'message' => $exception->getMessage(),
                 'details' => method_exists($exception, 'getDetails') ? $exception->getDetails() : null,
             ],

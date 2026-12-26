@@ -6,8 +6,9 @@ namespace App\Domain\Entities;
 
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\RoleId;
+use JsonSerializable;
 
-class Role implements \JsonSerializable {
+class Role implements JsonSerializable {
     public const LEADER = 'Ledare';
 
     public function __construct(

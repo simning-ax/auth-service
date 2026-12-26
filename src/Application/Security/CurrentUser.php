@@ -27,7 +27,7 @@ class CurrentUser {
             static fn (string $permission) : ?Permission => Permission::tryFrom($permission),
             $permissions,
         )
-                |> (fn ($x) => array_filter($x, static fn (?Permission $permission) : bool => $permission !== null, ))
+                |> (fn ($x) => array_filter($x, static fn (?Permission $permission) : bool => $permission !== null))
                 |> array_values(...);
     }
 
@@ -69,7 +69,19 @@ class CurrentUser {
         );
     }
 
-    public function canManageRole(int $adminLevel) : bool {
-        return $adminLevel <= $this->maxAdminLevel;
+    public function canManageRole(int $adminLevel, ?UserId $targetUserId = null) : bool {
+        if ($adminLevel > $this->maxAdminLevel) {
+            return false;
+        }
+
+        if (
+            $targetUserId !== null
+            && $this->userId->toString() === $targetUserId->toString()
+            && $this->maxAdminLevel < 100
+        ) {
+            return false;
+        }
+
+        return true;
     }
 }

@@ -4,5 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Exception;
 
-class UserInUseException extends \Exception {
+use Exception;
+
+class UserInUseException extends Exception {
 }

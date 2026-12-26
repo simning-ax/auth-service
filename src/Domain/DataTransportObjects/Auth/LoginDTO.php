@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\DataTransportObjects\Auth;
 
-class LoginDTO implements \JsonSerializable {
+use JsonSerializable;
+
+class LoginDTO implements JsonSerializable {
     public function __construct(private string $message) {
     }
 

@@ -15,7 +15,7 @@ class RefreshAccessTokenCommand {
      */
     public static function fromRequest(array $data) : self {
         return new self(
-            (string) $data['refreshToken'],
+            (string)$data['refreshToken'],
         );
     }
 }

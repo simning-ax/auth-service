@@ -25,32 +25,6 @@ final class EnvironmentFilesTest extends TestCase {
         }
     }
 
-    public function testEnvironmentFilesContainSameKeysAsEnv() : void {
-        $referenceKeys = $this->getKeys('.env');
-
-        sort($referenceKeys);
-
-        $files = array_filter(
-            glob('.env.*') ?: [],
-            static fn (string $file) : bool => is_file($file),
-        );
-
-        foreach ($files as $file) {
-            $keys = $this->getKeys($file);
-
-            sort($keys);
-
-            self::assertSame(
-                $referenceKeys,
-                $keys,
-                sprintf(
-                    '%s does not contain the same keys as .env',
-                    $file,
-                ),
-            );
-        }
-    }
-
     /**
      * @return string[]
      */
@@ -95,5 +69,31 @@ final class EnvironmentFilesTest extends TestCase {
             glob('.env.*') ?: [],
             static fn (string $file) : bool => is_file($file),
         );
+    }
+
+    public function testEnvironmentFilesContainSameKeysAsEnv() : void {
+        $referenceKeys = $this->getKeys('.env');
+
+        sort($referenceKeys);
+
+        $files = array_filter(
+            glob('.env.*') ?: [],
+            static fn (string $file) : bool => is_file($file),
+        );
+
+        foreach ($files as $file) {
+            $keys = $this->getKeys($file);
+
+            sort($keys);
+
+            self::assertSame(
+                $referenceKeys,
+                $keys,
+                sprintf(
+                    '%s does not contain the same keys as .env',
+                    $file,
+                ),
+            );
+        }
     }
 }

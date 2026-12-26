@@ -52,18 +52,6 @@ class DbalUserRoleRepository extends AbstractDbRepository implements UserRoleRep
 
     }
 
-    /**
-     * @throws Exception
-     * @throws NotFoundException
-     */
-    public function delete(UserRole $userRole) : void {
-        $rows = $this->connection->delete(self::TABLE, $userRole->asDBRow());
-
-        if ($rows === 0) {
-            throw new NotFoundException('Användare med rollen hittades inte');
-        }
-    }
-
     public function save(UserRole $userRole) : void {
         try {
             $this->connection->insert(self::TABLE, $userRole->asDBRow());
@@ -74,5 +62,17 @@ class DbalUserRoleRepository extends AbstractDbRepository implements UserRoleRep
 
     public function deleteByUser(UserId $id) : void {
         $this->connection->delete(self::TABLE, ['user_id' => $id->toString()]);
+    }
+
+    /**
+     * @throws Exception
+     * @throws NotFoundException
+     */
+    public function delete(UserRole $userRole) : void {
+        $rows = $this->connection->delete(self::TABLE, $userRole->asDBRow());
+
+        if ($rows === 0) {
+            throw new NotFoundException('Användare med rollen hittades inte');
+        }
     }
 }

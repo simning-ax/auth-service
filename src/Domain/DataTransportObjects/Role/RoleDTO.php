@@ -7,8 +7,9 @@ namespace App\Domain\DataTransportObjects\Role;
 use App\Domain\Entities\Role;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\RoleId;
+use JsonSerializable;
 
-readonly class RoleDTO implements \JsonSerializable {
+readonly class RoleDTO implements JsonSerializable {
     private function __construct(
         private RoleId $id,
         private string $name,

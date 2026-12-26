@@ -67,10 +67,7 @@ class CurrentUserTest extends TestCase {
             0,
         );
 
-        self::assertSame(
-            [Permission::USER_READ, Permission::USER_CREATE, ],
-            $currentUser->getPermissions(),
-        );
+        self::assertSame([Permission::USER_READ, Permission::USER_CREATE, ], $currentUser->getPermissions());
     }
 
     public function testAllowsEmptyRolesAndPermissions() : void {
@@ -102,5 +99,43 @@ class CurrentUserTest extends TestCase {
         $currentUser = $this->createCurrentUser();
 
         self::assertFalse($currentUser->canManageRole(100));
+    }
+
+    public function testCanManageOtherUsersRole() : void {
+        $currentUser = $this->createCurrentUser();
+
+        $targetUserId = new UserId('660e8400-e29b-41d4-a716-446655440000', );
+
+        self::assertTrue($currentUser->canManageRole(50, $targetUserId));
+    }
+
+    public function testCannotManageOwnRoleBelowAdminLevel100() : void {
+        $currentUser = $this->createCurrentUser();
+
+        self::assertFalse($currentUser->canManageRole(10, $currentUser->getUserId()));
+    }
+
+    public function testCanManageOwnRoleAtAdminLevel100() : void {
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            ['Admin'],
+            [Permission::USER_ROLE_CREATE->value],
+            100,
+        );
+
+        self::assertTrue($currentUser->canManageRole(100, $currentUser->getUserId()));
+    }
+
+    public function testCannotManageRoleAboveAdminLevel100() : void {
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            ['Admin'],
+            [Permission::USER_ROLE_CREATE->value],
+            100,
+        );
+
+        $targetUserId = new UserId('660e8400-e29b-41d4-a716-446655440000', );
+
+        self::assertFalse($currentUser->canManageRole(101, $targetUserId));
     }
 }

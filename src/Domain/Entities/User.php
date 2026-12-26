@@ -7,8 +7,9 @@ namespace App\Domain\Entities;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\UserId;
+use JsonSerializable;
 
-class User implements \JsonSerializable {
+class User implements JsonSerializable {
     public function __construct(
         private UserId $id,
         private Email $email,

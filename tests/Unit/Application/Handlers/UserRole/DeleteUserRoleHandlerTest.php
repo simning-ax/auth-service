@@ -80,9 +80,12 @@ final class DeleteUserRoleHandlerTest extends TestCase {
         $handler->handle($command, $this->createCurrentUser());
     }
 
-    private function createCurrentUser(int $maxAdminLevel = 50) : CurrentUser {
+    private function createCurrentUser(
+        int $maxAdminLevel = 50,
+        string $userId = '550e8400-e29b-41d4-a716-446655440002',
+    ) : CurrentUser {
         return new CurrentUser(
-            new UserId('550e8400-e29b-41d4-a716-446655440002'),
+            new UserId($userId),
             [],
             [Permission::USER_ROLE_DELETE->value],
             $maxAdminLevel,
@@ -543,5 +546,206 @@ final class DeleteUserRoleHandlerTest extends TestCase {
         $this->expectException(ForbiddenException::class);
 
         $handler->handle($command, $this->createCurrentUser(50));
+    }
+
+    public function testCannotDeleteOwnRoleBelowAdminLevel100() : void {
+        $userId = '550e8400-e29b-41d4-a716-446655440000';
+        $roleId = '660e8400-e29b-41d4-a716-446655440000';
+
+        $command = UserRoleCommand::fromRequest([
+            'userId' => $userId,
+            'roleId' => $roleId,
+        ]);
+
+        $role = new Role(
+            new RoleId($roleId),
+            'User',
+            'User role',
+            10,
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+        );
+
+        $repository = $this->createMock(UserRoleRepository::class);
+
+        $repository
+            ->expects($this->once())
+            ->method('beginTransaction');
+
+        $repository
+            ->expects($this->never())
+            ->method('delete');
+
+        $repository
+            ->expects($this->never())
+            ->method('commit');
+
+        $repository
+            ->expects($this->once())
+            ->method('rollBack');
+
+        $userRepository = $this->createMock(UserRepository::class);
+
+        $roleRepository = $this->createMock(RoleRepository::class);
+        $roleRepository
+            ->method('getById')
+            ->willReturn($role);
+
+        $groupServiceClient = $this->createMock(GroupServiceClient::class);
+        $groupServiceClient
+            ->expects($this->never())
+            ->method('syncLeader');
+
+        $handler = new DeleteUserRoleHandler(
+            $repository,
+            $userRepository,
+            $roleRepository,
+            $groupServiceClient,
+        );
+
+        $this->expectException(ForbiddenException::class);
+
+        $handler->handle(
+            $command,
+            $this->createCurrentUser(50, $userId),
+        );
+    }
+
+    public function testCanDeleteOwnRoleAtAdminLevel100() : void {
+        $userId = '550e8400-e29b-41d4-a716-446655440000';
+        $roleId = '660e8400-e29b-41d4-a716-446655440000';
+
+        $command = UserRoleCommand::fromRequest([
+            'userId' => $userId,
+            'roleId' => $roleId,
+        ]);
+
+        $user = new User(
+            new UserId($userId),
+            new Email('test@example.com'),
+            'User',
+            'Name',
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+            null,
+        );
+
+        $role = new Role(
+            new RoleId($roleId),
+            'Administrator',
+            'Administrator role',
+            100,
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+        );
+
+        $repository = $this->createMock(UserRoleRepository::class);
+
+        $repository
+            ->expects($this->once())
+            ->method('beginTransaction');
+
+        $repository
+            ->expects($this->once())
+            ->method('delete');
+
+        $repository
+            ->expects($this->once())
+            ->method('commit');
+
+        $repository
+            ->expects($this->never())
+            ->method('rollBack');
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository
+            ->method('getById')
+            ->willReturn($user);
+
+        $roleRepository = $this->createMock(RoleRepository::class);
+        $roleRepository
+            ->method('getById')
+            ->willReturn($role);
+
+        $handler = new DeleteUserRoleHandler(
+            $repository,
+            $userRepository,
+            $roleRepository,
+            $this->createMock(GroupServiceClient::class),
+        );
+
+        $handler->handle(
+            $command,
+            $this->createCurrentUser(100, $userId),
+        );
+    }
+
+    public function testCanDeleteOwnRoleAtLowerLevel() : void {
+        $userId = '550e8400-e29b-41d4-a716-446655440000';
+        $roleId = '660e8400-e29b-41d4-a716-446655440000';
+
+        $command = UserRoleCommand::fromRequest([
+            'userId' => $userId,
+            'roleId' => $roleId,
+        ]);
+
+        $user = new User(
+            new UserId($userId),
+            new Email('test@example.com'),
+            'User',
+            'Name',
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+            null,
+        );
+
+        $role = new Role(
+            new RoleId($roleId),
+            'User',
+            'User role',
+            10,
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+        );
+
+        $repository = $this->createMock(UserRoleRepository::class);
+
+        $repository
+            ->expects($this->once())
+            ->method('beginTransaction');
+
+        $repository
+            ->expects($this->once())
+            ->method('delete');
+
+        $repository
+            ->expects($this->once())
+            ->method('commit');
+
+        $repository
+            ->expects($this->never())
+            ->method('rollBack');
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository
+            ->method('getById')
+            ->willReturn($user);
+
+        $roleRepository = $this->createMock(RoleRepository::class);
+        $roleRepository
+            ->method('getById')
+            ->willReturn($role);
+
+        $handler = new DeleteUserRoleHandler(
+            $repository,
+            $userRepository,
+            $roleRepository,
+            $this->createMock(GroupServiceClient::class),
+        );
+
+        $handler->handle(
+            $command,
+            $this->createCurrentUser(100, $userId),
+        );
     }
 }

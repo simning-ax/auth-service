@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\DataTransportObjects\Auth;
 
 use App\Domain\DataTransportObjects\User\UserDTO;
+use JsonSerializable;
 
-class AuthenticationDTO implements \JsonSerializable {
+class AuthenticationDTO implements JsonSerializable {
     public function __construct(
         private string $accessToken,
         private string $refreshToken,

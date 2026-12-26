@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Validators;
 
 use DateMalformedStringException;
+use DateTimeImmutable;
 
 class UpdateRoleRequestValidator {
     /**
@@ -43,14 +44,14 @@ class UpdateRoleRequestValidator {
             if (!isset($data['createdAt'])) {
                 $errors['createdAt'] = 'Created at is required.';
             } else {
-                $createdAt = new \DateTimeImmutable($data['createdAt']);
+                $createdAt = new DateTimeImmutable($data['createdAt']);
             }
         } catch (DateMalformedStringException $e) {
             $errors['createdAt'] = 'Invalid created date.';
         }
         try {
             if (isset($data['updatedAt'])) {
-                $updatedAt = new \DateTimeImmutable($data['updatedAt']);
+                $updatedAt = new DateTimeImmutable($data['updatedAt']);
             }
         } catch (DateMalformedStringException $e) {
             $errors['updatedAt'] = 'Invalid updated date.';

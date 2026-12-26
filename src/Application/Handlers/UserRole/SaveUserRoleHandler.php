@@ -50,8 +50,8 @@ class SaveUserRoleHandler extends UserRoleHandler {
         $role = $this->roleRepository->getById($roleId);
 
         // Kontrollera att den aktuella användaren får tilldela rollen
-        if (!$currentUser->canManageRole($role->getAdminLevel())) {
-            throw new ForbiddenException('Du får inte tilldela roller över din egen administrativa nivå', );
+        if (!$currentUser->canManageRole($role->getAdminLevel(), $userId)) {
+            throw new ForbiddenException('Du får inte tilldela rollen på grund av administrativa begränsningar', );
         }
 
         $userRole = new UserRole(

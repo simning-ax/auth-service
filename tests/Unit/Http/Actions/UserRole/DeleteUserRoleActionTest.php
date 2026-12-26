@@ -20,6 +20,13 @@ final class DeleteUserRoleActionTest extends TestCase {
     public function testDeletesUserRoleAndReturns204() : void {
         $logger = $this->createMock(LoggerInterface::class);
 
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440002'),
+            [],
+            [Permission::USER_ROLE_DELETE->value],
+            50,
+        );
+
         $handler = $this->createMock(DeleteUserRoleHandler::class);
         $handler
             ->expects($this->once())
@@ -33,18 +40,12 @@ final class DeleteUserRoleActionTest extends TestCase {
                             $command->roleId === '660e8400-e29b-41d4-a716-446655440001';
                     },
                 ),
+                $currentUser,
             );
 
         $action = new DeleteUserRoleAction(
             $logger,
             $handler,
-        );
-
-        $currentUser = new CurrentUser(
-            new UserId('550e8400-e29b-41d4-a716-446655440002'),
-            [],
-            [Permission::USER_ROLE_DELETE->value],
-            50,
         );
 
         $request = (new ServerRequestFactory())
@@ -141,25 +142,33 @@ final class DeleteUserRoleActionTest extends TestCase {
         $action($request, $response, []);
     }
 
-    public function testThrowsForbiddenWhenDeletingOwnRole() : void {
+    public function testPassesOwnRoleDeletionToHandler() : void {
         $userId = '11111111-1111-1111-1111-111111111111';
         $roleId = '22222222-2222-2222-2222-222222222222';
-
-        $handler = $this->createMock(DeleteUserRoleHandler::class);
-        $handler
-            ->expects($this->never())
-            ->method('handle');
-
-        $action = new DeleteUserRoleAction(
-            $this->createMock(LoggerInterface::class),
-            $handler,
-        );
 
         $currentUser = new CurrentUser(
             new UserId($userId),
             [],
             [Permission::USER_ROLE_DELETE->value],
             50,
+        );
+
+        $handler = $this->createMock(DeleteUserRoleHandler::class);
+
+        $handler
+            ->expects($this->once())
+            ->method('handle')
+            ->with(
+                $this->callback(
+                    static fn (UserRoleCommand $command) : bool => $command->userId === $userId
+                        && $command->roleId === $roleId,
+                ),
+                $currentUser,
+            );
+
+        $action = new DeleteUserRoleAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
         );
 
         $request = (new ServerRequestFactory())
@@ -173,8 +182,8 @@ final class DeleteUserRoleActionTest extends TestCase {
 
         $response = (new ResponseFactory())->createResponse();
 
-        $this->expectException(ForbiddenException::class);
+        $result = $action($request, $response, []);
 
-        $action($request, $response, []);
+        self::assertSame(204, $result->getStatusCode());
     }
 }

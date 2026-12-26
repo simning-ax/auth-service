@@ -29,10 +29,6 @@ class DeleteUserRoleAction extends UserRoleAction {
             throw new ForbiddenException('Saknar behörighet att ta bort användarroller', );
         }
 
-        if ($currentUser->getUserId()->toString() === $id) {
-            throw new ForbiddenException('Du får inte ta bort dina egna roller', );
-        }
-
         if (!$currentUser->hasPermission(Permission::USER_ROLE_DELETE)) {
             throw new ForbiddenException('Saknar behörighet att ta bort användarroller', );
         }
