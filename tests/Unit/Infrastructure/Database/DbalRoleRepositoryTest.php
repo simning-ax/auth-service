@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Infrastructure\Database;
 
 use App\Domain\Entities\Role;
+use App\Domain\Enums\Permission;
 use App\Domain\Exception\NotFoundException;
 use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Domain\ValueObjects\DateTimeValue;
@@ -14,6 +15,15 @@ use Tests\Unit\Infrastructure\Database\DatabaseBaseTestCase;
 
 final class DbalRoleRepositoryTest extends DatabaseBaseTestCase {
     private DbalRoleRepository $repository;
+
+    protected function setUp() : void {
+        parent::setUp();
+
+        $this->loadSchema('roles');
+        $this->loadSchema('role_permissions');
+
+        $this->repository = new DbalRoleRepository($this->connection);
+    }
 
     public function testSaveInsertsNewUser() : void {
         $role = $this->createRole();
@@ -178,11 +188,94 @@ final class DbalRoleRepositoryTest extends DatabaseBaseTestCase {
         $this->repository->save($role);
     }
 
-    protected function setUp() : void {
-        parent::setUp();
+    public function testSavePermissions() : void {
+        $role = $this->createRole();
 
-        $this->loadSchema('roles');
+        $this->repository->save($role);
 
-        $this->repository = new DbalRoleRepository($this->connection);
+        $permissions = [
+            Permission::USER_READ->value,
+            Permission::USER_CREATE->value,
+            Permission::ROLE_READ->value,
+        ];
+
+        $this->repository->savePermissions(
+            $role->getId(),
+            $permissions,
+        );
+
+        $rows = $this->connection->fetchFirstColumn(
+            'SELECT permission FROM role_permissions WHERE role_id = ? ORDER BY permission',
+            [$role->getId()->toString()],
+        );
+
+        self::assertEqualsCanonicalizing(
+            $permissions,
+            $rows,
+        );
+    }
+
+    public function testSavePermissionsWithEmptyArray() : void {
+        $role = $this->createRole();
+
+        $this->repository->save($role);
+
+        $this->repository->savePermissions(
+            $role->getId(),
+            [],
+        );
+
+        $count = $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM role_permissions WHERE role_id = ?',
+            [$role->getId()->toString()],
+        );
+
+        self::assertSame(0, (int)$count);
+    }
+
+    public function testSavePermissionsForDifferentRoles() : void {
+        $role1 = $this->createRole();
+
+        $role2 = new Role(
+            new RoleId('660e8400-e29b-41d4-a716-446655440000'),
+            'Administrator',
+            'Administrator role',
+            50,
+            new DateTimeValue('2026-01-01 10:00:00'),
+            null,
+        );
+
+        $this->repository->save($role1);
+        $this->repository->save($role2);
+
+        $this->repository->savePermissions(
+            $role1->getId(),
+            [Permission::USER_READ->value],
+        );
+
+        $this->repository->savePermissions(
+            $role2->getId(),
+            [Permission::ROLE_CREATE->value],
+        );
+
+        $role1Permissions = $this->connection->fetchFirstColumn(
+            'SELECT permission FROM role_permissions WHERE role_id = ?',
+            [$role1->getId()->toString()],
+        );
+
+        $role2Permissions = $this->connection->fetchFirstColumn(
+            'SELECT permission FROM role_permissions WHERE role_id = ?',
+            [$role2->getId()->toString()],
+        );
+
+        self::assertSame(
+            [Permission::USER_READ->value],
+            $role1Permissions,
+        );
+
+        self::assertSame(
+            [Permission::ROLE_CREATE->value],
+            $role2Permissions,
+        );
     }
 }

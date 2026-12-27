@@ -17,6 +17,11 @@ interface RoleRepository {
     public function save(Role $role) : void;
 
     /**
+     * @param string[] $permissions
+     */
+    public function savePermissions(RoleId $roleId, array $permissions) : void;
+
+    /**
      * @return Role[]
      */
     public function getAll() : array;

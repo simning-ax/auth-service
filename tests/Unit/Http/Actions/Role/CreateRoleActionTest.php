@@ -24,8 +24,47 @@ use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
 final class CreateRoleActionTest extends TestCase {
+    /**
+     * @param Permission[] $permissions
+     */
+    private function createCurrentUser(
+        array $permissions = [Permission::ROLE_CREATE],
+        int $maxAdminLevel = 50,
+    ) : CurrentUser {
+        return new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            [],
+            array_map(
+                static fn (Permission $permission) : string => $permission->value,
+                $permissions,
+            ),
+            $maxAdminLevel,
+        );
+    }
+
+    /**
+     * @param string[] $permissions
+     * @return array<string,mixed>
+     */
+    private function createRequestBody(
+        array $permissions = [],
+        int $adminLevel = 1,
+    ) : array {
+        return [
+            'name' => 'User',
+            'description' => 'Name',
+            'adminLevel' => $adminLevel,
+            'permissions' => $permissions,
+        ];
+    }
+
     public function testCreatesRoleAndReturns201WhenRequestBodyIsValid() : void {
         $logger = $this->createMock(LoggerInterface::class);
+
+        $permissions = [
+            Permission::USER_READ->value,
+            Permission::ROLE_READ->value,
+        ];
 
         $role = new Role(
             new RoleId('550e8400-e29b-41d4-a716-446655440000'),
@@ -36,34 +75,31 @@ final class CreateRoleActionTest extends TestCase {
             null,
         );
 
-        $dto = RoleDTO::fromRole($role);
+        $dto = RoleDTO::fromRole($role)
+            ->withPermissions($permissions);
 
         $handler = $this->createMock(CreateRoleHandler::class);
 
         $handler
             ->expects($this->once())
             ->method('handle')
-            ->with($this->isInstanceOf(CreateRoleCommand::class))
+            ->with(
+                $this->callback(
+                    static fn (CreateRoleCommand $command) : bool =>
+                        $command->name === 'User'
+                        && $command->description === 'Name'
+                        && $command->adminLevel === 1
+                        && $command->permissions === $permissions,
+                ),
+            )
             ->willReturn($dto);
 
         $action = new CreateRoleAction($logger, $handler);
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('POST', '/roles')
-            ->withParsedBody([
-                'name' => 'User',
-                'description' => 'Name',
-                'adminLevel' => 1,
-            ])
-            ->withAttribute(
-                'currentUser',
-                new CurrentUser(
-                    new UserId('550e8400-e29b-41d4-a716-446655440000'),
-                    [],
-                    [Permission::ROLE_CREATE->value],
-                    50,
-                ),
-            );
+            ->withParsedBody($this->createRequestBody($permissions))
+            ->withAttribute('currentUser', $this->createCurrentUser());
 
         $response = (new ResponseFactory())->createResponse();
 
@@ -74,7 +110,6 @@ final class CreateRoleActionTest extends TestCase {
         $payload = $this->decodeJsonResponse($result);
 
         self::assertSame(201, $payload['statusCode']);
-
         self::assertArrayHasKey('data', $payload);
 
         self::assertSame(
@@ -82,20 +117,230 @@ final class CreateRoleActionTest extends TestCase {
             $payload['data']['id'],
         );
 
-        self::assertSame(
+        self::assertSame('User', $payload['data']['name']);
+        self::assertSame('Name', $payload['data']['description']);
+        self::assertSame(1, $payload['data']['adminLevel']);
+        self::assertSame($permissions, $payload['data']['permissions']);
+    }
+
+    public function testCreatesRoleWithEmptyPermissions() : void {
+        $role = new Role(
+            new RoleId('550e8400-e29b-41d4-a716-446655440000'),
             'User',
-            $payload['data']['name'],
-        );
-
-        self::assertSame(
             'Name',
-            $payload['data']['description'],
+            1,
+            new DateTimeValue('2026-06-10 10:00:00'),
+            null,
         );
 
-        self::assertSame(
-            1,
-            $payload['data']['adminLevel'],
+        $dto = RoleDTO::fromRole($role)
+            ->withPermissions([]);
+
+        $handler = $this->createMock(CreateRoleHandler::class);
+
+        $handler
+            ->expects($this->once())
+            ->method('handle')
+            ->with(
+                $this->callback(
+                    static fn (CreateRoleCommand $command) : bool =>
+                        $command->permissions === [],
+                ),
+            )
+            ->willReturn($dto);
+
+        $action = new CreateRoleAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
         );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withParsedBody($this->createRequestBody())
+            ->withAttribute('currentUser', $this->createCurrentUser());
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $result = $action($request, $response, []);
+
+        self::assertSame(201, $result->getStatusCode());
+
+        $payload = $this->decodeJsonResponse($result);
+
+        self::assertSame([], $payload['data']['permissions']);
+    }
+
+    public function testCreateRoleAndThrowsExceptionWhenRequestBodyIsInvalid() : void {
+        $handler = $this->createMock(CreateRoleHandler::class);
+
+        $handler
+            ->expects($this->never())
+            ->method('handle');
+
+        $action = new CreateRoleAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $requestBody = $this->createRequestBody();
+        $requestBody['adminLevel'] = -1;
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withParsedBody($requestBody);
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('Felaktig indata');
+
+        $action($request, $response, []);
+    }
+
+    public function testThrowsValidationExceptionWhenPermissionsAreMissing() : void {
+        $handler = $this->createMock(CreateRoleHandler::class);
+
+        $handler
+            ->expects($this->never())
+            ->method('handle');
+
+        $action = new CreateRoleAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $requestBody = $this->createRequestBody();
+        unset($requestBody['permissions']);
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withParsedBody($requestBody);
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(ValidationException::class);
+
+        $action($request, $response, []);
+    }
+
+    public function testThrowsValidationExceptionForInvalidPermission() : void {
+        $handler = $this->createMock(CreateRoleHandler::class);
+
+        $handler
+            ->expects($this->never())
+            ->method('handle');
+
+        $action = new CreateRoleAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withParsedBody(
+                $this->createRequestBody(['invalid.permission']),
+            );
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(ValidationException::class);
+
+        $action($request, $response, []);
+    }
+
+    public function testThrowsRoleAlreadyExistsException() : void {
+        $handler = $this->createMock(CreateRoleHandler::class);
+
+        $handler
+            ->expects($this->once())
+            ->method('handle')
+            ->willThrowException(
+                new RoleAlreadyExistsException('Role already exists'),
+            );
+
+        $action = new CreateRoleAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withParsedBody($this->createRequestBody())
+            ->withAttribute('currentUser', $this->createCurrentUser());
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(RoleAlreadyExistsException::class);
+
+        $action($request, $response, []);
+    }
+
+    public function testAllowsCreatingRoleWithinAdminLevel() : void {
+        $role = new Role(
+            new RoleId('550e8400-e29b-41d4-a716-446655440000'),
+            'Trainer',
+            'Trainer role',
+            10,
+            new DateTimeValue('2026-06-10 10:00:00'),
+            null,
+        );
+
+        $dto = RoleDTO::fromRole($role)
+            ->withPermissions([]);
+
+        $handler = $this->createMock(CreateRoleHandler::class);
+
+        $handler
+            ->expects($this->once())
+            ->method('handle')
+            ->willReturn($dto);
+
+        $action = new CreateRoleAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $requestBody = $this->createRequestBody(adminLevel: 10);
+        $requestBody['name'] = 'Trainer';
+        $requestBody['description'] = 'Trainer role';
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withParsedBody($requestBody)
+            ->withAttribute('currentUser', $this->createCurrentUser());
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $result = $action($request, $response, []);
+
+        self::assertSame(201, $result->getStatusCode());
+    }
+
+    public function testThrowsForbiddenWithoutCreatePermission() : void {
+        $handler = $this->createMock(CreateRoleHandler::class);
+
+        $handler
+            ->expects($this->never())
+            ->method('handle');
+
+        $action = new CreateRoleAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withParsedBody($this->createRequestBody(adminLevel: 10))
+            ->withAttribute(
+                'currentUser',
+                $this->createCurrentUser(permissions: []),
+            );
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(ForbiddenException::class);
+
+        $action($request, $response, []);
     }
 
     /**
@@ -111,151 +356,5 @@ final class CreateRoleActionTest extends TestCase {
         self::assertIsArray($decoded);
 
         return $decoded;
-    }
-
-    public function testCreateRoleAndThrowsExceptionWhenRequestBodyIsInvalid() : void {
-        $logger = $this->createMock(LoggerInterface::class);
-
-        $handler = $this->createMock(CreateRoleHandler::class);
-
-        $handler
-            ->expects($this->never())
-            ->method('handle');
-
-        $action = new CreateRoleAction($logger, $handler);
-
-        $request = new ServerRequestFactory()
-            ->createServerRequest('POST', '/roles')
-            ->withParsedBody([
-                'name' => 'User',
-                'description' => 'Name',
-                'adminLevel' => -1,
-            ]);
-
-        $response = (new ResponseFactory())->createResponse();
-
-
-        self::expectException(ValidationException::class);
-        self::expectExceptionMessage('Felaktig indata');
-
-        $result = $action($request, $response, []);
-    }
-
-    public function testThrowsRoleAlreadyExistsException() : void {
-        $logger = $this->createMock(LoggerInterface::class);
-
-        $handler = $this->createMock(CreateRoleHandler::class);
-
-        $handler
-            ->expects($this->once())
-            ->method('handle')
-            ->willThrowException(
-                new RoleAlreadyExistsException('Role already exists'),
-            );
-
-        $action = new CreateRoleAction($logger, $handler);
-
-        $request = new ServerRequestFactory()
-            ->createServerRequest('POST', '/roles')
-            ->withParsedBody([
-                'name' => 'User',
-                'description' => 'Name',
-                'adminLevel' => 1,
-            ])
-            ->withAttribute(
-                'currentUser',
-                new CurrentUser(
-                    new UserId('550e8400-e29b-41d4-a716-446655440000'),
-                    [],
-                    [Permission::ROLE_CREATE->value],
-                    50,
-                ),
-            );
-
-
-        $response = (new ResponseFactory())->createResponse();
-
-        self::expectException(RoleAlreadyExistsException::class);
-
-        $action($request, $response, []);
-    }
-
-    public function testAllowsCreatingRoleWithinAdminLevel() : void {
-        $logger = $this->createMock(LoggerInterface::class);
-
-        $role = new Role(
-            new RoleId('550e8400-e29b-41d4-a716-446655440000'),
-            'User',
-            'Name',
-            1,
-            new DateTimeValue('2026-06-10 10:00:00'),
-            null,
-        );
-
-        $dto = RoleDTO::fromRole($role);
-
-        $handler = $this->createMock(CreateRoleHandler::class);
-        $handler
-            ->expects($this->once())
-            ->method('handle')
-            ->willReturn($dto);
-
-        $action = new CreateRoleAction($logger, $handler);
-
-        $currentUser = new CurrentUser(
-            new UserId('550e8400-e29b-41d4-a716-446655440000'),
-            ['Admin'],
-            [Permission::ROLE_CREATE->value],
-            50,
-        );
-
-        $request = (new ServerRequestFactory())
-            ->createServerRequest('POST', '/roles')
-            ->withParsedBody([
-                'name' => 'Trainer',
-                'description' => 'Trainer role',
-                'adminLevel' => 10,
-            ])
-            ->withAttribute('currentUser', $currentUser);
-
-        $response = (new ResponseFactory())->createResponse();
-
-        $result = $action($request, $response, []);
-
-        self::assertSame(201, $result->getStatusCode());
-    }
-
-    public function testThrowsForbiddenWithoutCreatePermission() : void {
-        $handler = $this->createMock(CreateRoleHandler::class);
-        $handler
-            ->expects($this->never())
-            ->method('handle');
-
-        $action = new CreateRoleAction(
-            $this->createMock(LoggerInterface::class),
-            $handler,
-        );
-
-        $currentUser = new CurrentUser(
-            new UserId('550e8400-e29b-41d4-a716-446655440000'),
-            [],
-            [],
-            50,
-        );
-
-        $request = (new ServerRequestFactory())
-            ->createServerRequest('POST', '/roles')
-            ->withParsedBody([
-                'name' => 'Trainer',
-                'description' => 'Trainer role',
-                'adminLevel' => 10,
-            ])
-            ->withAttribute('currentUser', $currentUser);
-
-        $response = (new ResponseFactory())->createResponse();
-
-        $this->expectException(ForbiddenException::class);
-
-        $action($request, $response, []);
     }
 }
