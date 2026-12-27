@@ -62,6 +62,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateUserRequest'
+      security:
+        - bearerAuth: [ ]
       responses:
         '201':
           description: User created
@@ -142,6 +144,8 @@ paths:
       operationId: getAllUsers
       tags:
         - Users
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: OK
@@ -204,6 +208,8 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: OK
@@ -298,6 +304,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateUserRequest'
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: OK
@@ -404,6 +412,8 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: [ ]
       responses:
         '204':
           description: User deleted
@@ -467,7 +477,8 @@ paths:
           schema:
             type: string
             format: uuid
-
+      security:
+        - bearerAuth: [ ]
       responses:
         '204':
           description: User permanently deleted
@@ -529,6 +540,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateRoleRequest'
+      security:
+        - bearerAuth: [ ]
       responses:
         '201':
           description: Role created
@@ -610,6 +623,8 @@ paths:
       operationId: getAllRoles
       tags:
         - Roles
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: OK
@@ -665,6 +680,8 @@ paths:
       operationId: getRole
       tags:
         - Roles
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: OK
@@ -759,6 +776,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateRoleRequest'
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: OK
@@ -862,6 +881,8 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: [ ]
       responses:
         '204':
           description: Role deleted
@@ -936,6 +957,8 @@ paths:
                 roleId:
                   type: string
                   format: uuid
+      security:
+        - bearerAuth: [ ]
       responses:
         '204':
           description: Role added to user
@@ -1027,6 +1050,8 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: OK
@@ -1125,6 +1150,8 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: [ ]
       responses:
         '204':
           description: Role removed from user
@@ -1202,6 +1229,8 @@ paths:
           schema:
             type: string
             format: uuid
+      security:
+        - bearerAuth: [ ]
       responses:
         '200':
           description: OK
@@ -1280,6 +1309,75 @@ paths:
                     example: 404
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
+
+  /permissions:
+    get:
+      tags:
+        - Permissions
+      summary: Get all available permissions
+      description: Returns all permissions defined in the Permission enum.
+      operationId: getPermissions
+      security:
+        - bearerAuth: [ ]
+      responses:
+        '200':
+          description: Permissions retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - data
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - name
+                        - value
+                      properties:
+                        name:
+                          type: string
+                          example: USER_CREATE
+                        value:
+                          type: string
+                          example: users.create
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
   /auth/login:
     post:
       summary: Request OTP code

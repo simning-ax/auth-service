@@ -22,4 +22,13 @@ enum Permission : string {
     case USER_ROLE_CREATE = 'userroles.create';
     case USER_ROLE_READ = 'userroles.read';
     case USER_ROLE_DELETE = 'userroles.delete';
+
+    // Time
+    case TIME_ADD_ENTRY = 'time.addentry';
+    case TIME_VIEW = 'time.view';
+    case TIME_UPDATE = 'time.update';
+    case TIME_DELETE = 'time.delete';
+    case TIME_APPROVE = 'time.approve';
+    case TIME_EXPORT = 'time.export';
+
 }

@@ -8,6 +8,7 @@ use App\Http\Actions\Auth\RefreshAccessTokenAction;
 use App\Http\Actions\Auth\RequestOneTimeCodeAction;
 use App\Http\Actions\Auth\VerifyOneTimeCodeAction;
 use App\Http\Actions\Health\ShowHealthAction;
+use App\Http\Actions\Permission\GetPermissionsAction;
 use App\Http\Actions\Role\CreateRoleAction;
 use App\Http\Actions\Role\DeleteRoleAction;
 use App\Http\Actions\Role\GetAllRolesAction;
@@ -48,6 +49,7 @@ return function (App $app) : void {
         $group->get('/roles/{id}', GetRoleAction::class);
         $group->put('/roles/{id}', UpdateRoleAction::class);
         $group->delete('/roles/{id}', DeleteRoleAction::class);
+        $group->get('/permissions', GetPermissionsAction::class);
 
         $group->post('/users/{id}/roles', CreateUserRoleAction::class);
         $group->get('/users/{id}/roles', GetUserRolesAction::class);
