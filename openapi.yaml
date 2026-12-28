@@ -1724,6 +1724,7 @@ components:
         - name
         - description
         - adminLevel
+        - permissions
       properties:
         name:
           type: string
@@ -1734,6 +1735,11 @@ components:
         adminLevel:
           type: integer
           example: 100
+        permissions:
+          type: array
+          items:
+            type: string
+            example: roles.read, roles.create
 
     UpdateRoleRequest:
       type: object
@@ -1743,6 +1749,7 @@ components:
         - name
         - description
         - adminLevel
+        - permissions
         - createdAt
         - updatedAt
       properties:
@@ -1758,6 +1765,11 @@ components:
         adminLevel:
           type: integer
           example: 100
+        permissions:
+          type: array
+          items:
+            type: string
+            example: roles.read, roles.create
         createdAt:
           type: string
           format: date-time
@@ -1816,6 +1828,7 @@ components:
         - name
         - description
         - adminLevel
+        - permissions
         - updatedAt
         - createdAt
       properties:
@@ -1831,6 +1844,11 @@ components:
         adminLevel:
           type: integer
           example: 100
+        permissions:
+          type: array
+          items:
+            type: string
+            example: roles.read, roles.create
         createdAt:
           type: string
           format: date-time

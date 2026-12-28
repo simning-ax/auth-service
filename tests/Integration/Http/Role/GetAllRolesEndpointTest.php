@@ -32,7 +32,20 @@ final class GetAllRolesEndpointTest extends BaseApiTestCases {
                 'updated_at' => null,
             ],
         ]);
-
+        $this->seed('role_permissions', [
+            [
+                'role_id' => '22222222-2222-2222-2222-222222222222',
+                'permission' => 'users.read',
+            ],
+            [
+                'role_id' => '22222222-2222-2222-2222-222222222222',
+                'permission' => 'users.update',
+            ],
+            [
+                'role_id' => '33333333-3333-3333-3333-333333333333',
+                'permission' => 'roles.read',
+            ],
+        ]);
         $request = (new ServerRequestFactory())
             ->createServerRequest('GET', '/roles')
             ->withHeader('X-User-Id', self::CURRENT_USER_ID)
@@ -50,6 +63,29 @@ final class GetAllRolesEndpointTest extends BaseApiTestCases {
         self::assertIsArray($payload);
         self::assertSame(200, $payload['statusCode']);
         self::assertCount(3, $payload['data']);
+        $rolesById = [];
+
+        foreach ($payload['data'] as $role) {
+            $rolesById[$role['id']] = $role;
+        }
+
+        self::assertSame(
+            [],
+            $rolesById[self::CURRENT_ROLE_ID]['permissions'],
+        );
+
+        self::assertSame(
+            [
+                'users.read',
+                'users.update',
+            ],
+            $rolesById['22222222-2222-2222-2222-222222222222']['permissions'],
+        );
+
+        self::assertSame(
+            ['roles.read'],
+            $rolesById['33333333-3333-3333-3333-333333333333']['permissions'],
+        );
 
         $this->validateResponse('/roles', 'get', $response);
     }
@@ -58,6 +94,7 @@ final class GetAllRolesEndpointTest extends BaseApiTestCases {
         $this->loadSchema('users');
         $this->loadSchema('roles');
         $this->loadSchema('user_roles');
+        $this->loadSchema('role_permissions');
 
         $this->seed('users', [
             [
@@ -113,6 +150,10 @@ final class GetAllRolesEndpointTest extends BaseApiTestCases {
         self::assertSame(
             self::CURRENT_ROLE_ID,
             $payload['data'][0]['id'],
+        );
+        self::assertSame(
+            [],
+            $payload['data'][0]['permissions'],
         );
 
         $this->validateResponse('/roles', 'get', $response);

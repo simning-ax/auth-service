@@ -15,6 +15,21 @@ final class GetRoleEndpointTest extends BaseApiTestCases {
     public function testGetRoleReturns200() : void {
         $this->seedCurrentUser();
         $this->seedTargetRole();
+        $permissions = [
+            'users.read',
+            'roles.read',
+        ];
+
+        $this->seed('role_permissions', [
+            [
+                'role_id' => self::TARGET_ROLE_ID,
+                'permission' => 'users.read',
+            ],
+            [
+                'role_id' => self::TARGET_ROLE_ID,
+                'permission' => 'roles.read',
+            ],
+        ]);
 
         $request = (new ServerRequestFactory())
             ->createServerRequest(
@@ -40,6 +55,43 @@ final class GetRoleEndpointTest extends BaseApiTestCases {
             $payload['data']['id'],
         );
 
+        sort($permissions);
+        self::assertSame(
+            $permissions,
+            array_values($payload['data']['permissions']),
+        );
+
+        $this->validateResponse('/roles/{id}', 'get', $response);
+    }
+
+    public function testGetRoleReturnsEmptyPermissionsWhenRoleHasNone() : void {
+        $this->seedCurrentUser();
+        $this->seedTargetRole();
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'GET',
+                '/roles/' . self::TARGET_ROLE_ID,
+            )
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.read');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            [],
+            $payload['data']['permissions'],
+        );
+
         $this->validateResponse('/roles/{id}', 'get', $response);
     }
 
@@ -47,6 +99,7 @@ final class GetRoleEndpointTest extends BaseApiTestCases {
         $this->loadSchema('users');
         $this->loadSchema('roles');
         $this->loadSchema('user_roles');
+        $this->loadSchema('role_permissions');
 
         $this->seed('users', [
             [

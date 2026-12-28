@@ -16,8 +16,23 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
     public function testReturns200WhenRequestIsValid() : void {
         $this->seedCurrentUser();
         $this->seedTargetRole();
+        $this->seed('role_permissions', [
+            [
+                'role_id' => self::TARGET_ROLE_ID,
+                'permission' => 'users.create',
+            ],
+            [
+                'role_id' => self::TARGET_ROLE_ID,
+                'permission' => 'users.delete',
+            ],
+        ]);
 
-        $requestBody = $this->createRequestBody();
+        $requestBody = $this->createRequestBody(
+            permissions: [
+                'users.read',
+                'roles.read',
+            ],
+        );
 
         $request = (new ServerRequestFactory())
             ->createServerRequest(
@@ -37,6 +52,30 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
         $response = $this->app->handle($request);
 
         self::assertSame(200, $response->getStatusCode());
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            $requestBody['permissions'],
+            $payload['data']['permissions'],
+        );
+
+        $permissions = $this->connection->fetchFirstColumn(
+            'SELECT permission
+                     FROM role_permissions
+                     WHERE role_id = ?
+                     ORDER BY permission',
+            [self::TARGET_ROLE_ID],
+        );
+
+        self::assertEqualsCanonicalizing(
+            $requestBody['permissions'],
+            $permissions,
+        );
 
         $this->validateRequest($request);
         $this->validateResponse('/roles/{id}', 'put', $response);
@@ -46,6 +85,7 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
         $this->loadSchema('users');
         $this->loadSchema('roles');
         $this->loadSchema('user_roles');
+        $this->loadSchema('role_permissions');
 
         $this->seed('users', [
             [
@@ -78,6 +118,112 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
         ]);
     }
 
+    public function testReturns200WhenRemovingAllPermissions() : void {
+        $this->seedCurrentUser();
+        $this->seedTargetRole();
+
+        $this->seed('role_permissions', [
+            [
+                'role_id' => self::TARGET_ROLE_ID,
+                'permission' => 'users.read',
+            ],
+            [
+                'role_id' => self::TARGET_ROLE_ID,
+                'permission' => 'roles.read',
+            ],
+        ]);
+
+        $requestBody = $this->createRequestBody(
+            permissions: [],
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'PUT',
+                '/roles/' . self::TARGET_ROLE_ID,
+            )
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.update')
+            ->withParsedBody($requestBody);
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+        self::assertSame([], $payload['data']['permissions']);
+
+        $permissions = $this->connection->fetchFirstColumn(
+            'SELECT permission FROM role_permissions WHERE role_id = ?',
+            [self::TARGET_ROLE_ID],
+        );
+
+        self::assertSame([], $permissions);
+
+        $this->validateResponse('/roles/{id}', 'put', $response);
+    }
+
+    public function testReturns422WhenPermissionsAreMissing() : void {
+        $this->seedCurrentUser();
+        $this->seedTargetRole();
+
+        $requestBody = $this->createRequestBody();
+        unset($requestBody['permissions']);
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'PUT',
+                '/roles/' . self::TARGET_ROLE_ID,
+            )
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.update')
+            ->withParsedBody($requestBody);
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(422, $response->getStatusCode());
+
+        $this->validateResponse('/roles/{id}', 'put', $response);
+    }
+
+    public function testReturns200WhenRaisingRoleAboveOwnAdminLevel() : void {
+        $this->seedCurrentUser();
+        $this->seedTargetRole(adminLevel: 10);
+
+        $requestBody = $this->createRequestBody(
+            adminLevel: 100,
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest(
+                'PUT',
+                '/roles/' . self::TARGET_ROLE_ID,
+            )
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.update')
+            ->withParsedBody($requestBody);
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+        self::assertSame(100, $payload['data']['adminLevel']);
+        self::assertSame([], $payload['data']['permissions']);
+
+        $this->validateResponse('/roles/{id}', 'put', $response);
+    }
+
     private function seedTargetRole(
         int $adminLevel = 1,
         string $name = 'Old role',
@@ -95,12 +241,14 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
     }
 
     /**
+     * @param string[] $permissions
      * @return array<string, mixed>
      */
     private function createRequestBody(
         string $roleId = self::TARGET_ROLE_ID,
         string $name = 'New role',
         int $adminLevel = 1,
+        array $permissions = [],
     ) : array {
         return [
             'id' => $roleId,
@@ -109,6 +257,7 @@ final class UpdateRoleEndpointTest extends BaseApiTestCases {
             'adminLevel' => $adminLevel,
             'createdAt' => '2026-06-10T10:00:00+00:00',
             'updatedAt' => null,
+            'permissions' => $permissions,
         ];
     }
 

@@ -18,6 +18,65 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
             'name' => 'Test',
             'description' => 'Test role',
             'adminLevel' => 1,
+            'permissions' => [
+                'users.read',
+                'roles.read',
+            ],
+        ];
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.create')
+            ->withHeader('Content-Type', 'application/json');
+
+        $request->getBody()->write(
+            json_encode($requestBody, JSON_THROW_ON_ERROR),
+        );
+
+        $request = $request->withParsedBody($requestBody);
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(201, $response->getStatusCode());
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame(
+            $requestBody['permissions'],
+            $payload['data']['permissions'],
+        );
+
+        $roleId = $payload['data']['id'];
+
+        $permissions = $this->connection->fetchFirstColumn(
+            'SELECT permission
+                     FROM role_permissions
+                     WHERE role_id = ?
+                     ORDER BY permission',
+            [$roleId],
+        );
+
+        self::assertEqualsCanonicalizing(
+            $requestBody['permissions'],
+            $permissions,
+        );
+
+        $this->validateRequest($request);
+        $this->validateResponse('/roles', 'post', $response);
+    }
+
+    public function testReturns201WithEmptyPermissions() : void {
+        $this->seedCurrentUser();
+
+        $requestBody = [
+            'name' => 'EmptyPermissions',
+            'description' => 'Role without permissions',
+            'adminLevel' => 1,
+            'permissions' => [],
         ];
 
         $request = (new ServerRequestFactory())
@@ -36,7 +95,42 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
 
         self::assertSame(201, $response->getStatusCode());
 
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+        self::assertSame([], $payload['data']['permissions']);
+
+        $permissions = $this->connection->fetchFirstColumn(
+            'SELECT permission FROM role_permissions WHERE role_id = ?',
+            [$payload['data']['id']],
+        );
+
+        self::assertSame([], $permissions);
+
         $this->validateRequest($request);
+        $this->validateResponse('/roles', 'post', $response);
+    }
+
+    public function testReturns422WhenPermissionsAreMissing() : void {
+        $this->seedCurrentUser();
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/roles')
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.create')
+            ->withParsedBody([
+                'name' => 'Test',
+                'description' => 'Test role',
+                'adminLevel' => 1,
+            ]);
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(422, $response->getStatusCode());
+
         $this->validateResponse('/roles', 'post', $response);
     }
 
@@ -44,6 +138,7 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
         $this->loadSchema('users');
         $this->loadSchema('roles');
         $this->loadSchema('user_roles');
+        $this->loadSchema('role_permissions');
 
         $this->seed('users', [
             [
@@ -80,9 +175,13 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
         $this->seedCurrentUser();
 
         $requestBody = [
-            'name' => 'SuperAdministrator',
-            'description' => 'High level administrator role',
-            'adminLevel' => 100,
+            'name' => 'Test',
+            'description' => 'Test role',
+            'adminLevel' => 1,
+            'permissions' => [
+                'users.read',
+                'roles.read',
+            ],
         ];
 
         $request = (new ServerRequestFactory())
@@ -125,6 +224,10 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
                 'name' => 'Test',
                 'description' => 'Test role',
                 'adminLevel' => 1,
+                'permissions' => [
+                    'users.read',
+                    'roles.read',
+                ],
             ]);
 
         $response = $this->app->handle($request);
@@ -164,6 +267,10 @@ final class CreateRoleEndpointTest extends BaseApiTestCases {
                 'name' => 'Test',
                 'description' => 'Test role',
                 'adminLevel' => 1,
+                'permissions' => [
+                    'users.read',
+                    'roles.read',
+                ],
             ]);
 
         $response = $this->app->handle($request);
