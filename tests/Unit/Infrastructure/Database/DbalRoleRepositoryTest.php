@@ -349,4 +349,144 @@ final class DbalRoleRepositoryTest extends DatabaseBaseTestCase {
             $result,
         );
     }
+
+    public function testDeletePermissionsRemovesAllRolePermissions() : void {
+        $role = $this->createRole();
+
+        $this->repository->save($role);
+
+        $this->repository->savePermissions(
+            $role->getId(),
+            [
+                Permission::USER_READ->value,
+                Permission::USER_CREATE->value,
+                Permission::ROLE_READ->value,
+            ],
+        );
+
+        $this->repository->deletePermissions($role->getId());
+
+        $result = $this->repository->getPermissions($role->getId());
+
+        self::assertSame([], $result);
+    }
+
+    public function testDeletePermissionsDoesNotAffectOtherRoles() : void {
+        $role1 = $this->createRole();
+
+        $role2 = new Role(
+            new RoleId('660e8400-e29b-41d4-a716-446655440000'),
+            'Administrator',
+            'Administrator role',
+            50,
+            new DateTimeValue('2026-01-01 10:00:00'),
+            null,
+        );
+
+        $this->repository->save($role1);
+        $this->repository->save($role2);
+
+        $this->repository->savePermissions(
+            $role1->getId(),
+            [
+                Permission::USER_READ->value,
+                Permission::USER_CREATE->value,
+            ],
+        );
+
+        $this->repository->savePermissions(
+            $role2->getId(),
+            [
+                Permission::ROLE_READ->value,
+                Permission::ROLE_UPDATE->value,
+            ],
+        );
+
+        $this->repository->deletePermissions($role1->getId());
+
+        self::assertSame(
+            [],
+            $this->repository->getPermissions($role1->getId()),
+        );
+
+        self::assertSame(
+            [
+                Permission::ROLE_READ->value,
+                Permission::ROLE_UPDATE->value,
+            ],
+            $this->repository->getPermissions($role2->getId()),
+        );
+    }
+
+    public function testDeletePermissionsWhenRoleHasNoPermissions() : void {
+        $role = $this->createRole();
+
+        $this->repository->save($role);
+
+        $this->repository->deletePermissions($role->getId());
+
+        $result = $this->repository->getPermissions($role->getId());
+
+        self::assertSame([], $result);
+    }
+
+    public function testReplaceRolePermissions() : void {
+        $role = $this->createRole();
+
+        $this->repository->save($role);
+
+        $this->repository->savePermissions(
+            $role->getId(),
+            [
+                Permission::USER_READ->value,
+                Permission::USER_CREATE->value,
+            ],
+        );
+
+        $this->repository->deletePermissions($role->getId());
+
+        $this->repository->savePermissions(
+            $role->getId(),
+            [
+                Permission::ROLE_READ->value,
+                Permission::ROLE_UPDATE->value,
+            ],
+        );
+
+        $result = $this->repository->getPermissions($role->getId());
+
+        self::assertSame(
+            [
+                Permission::ROLE_READ->value,
+                Permission::ROLE_UPDATE->value,
+            ],
+            $result,
+        );
+    }
+
+    public function testReplaceRolePermissionsWithEmptyArray() : void {
+        $role = $this->createRole();
+
+        $this->repository->save($role);
+
+        $this->repository->savePermissions(
+            $role->getId(),
+            [
+                Permission::USER_READ->value,
+                Permission::ROLE_READ->value,
+            ],
+        );
+
+        $this->repository->deletePermissions($role->getId());
+
+        $this->repository->savePermissions(
+            $role->getId(),
+            [],
+        );
+
+        self::assertSame(
+            [],
+            $this->repository->getPermissions($role->getId()),
+        );
+    }
 }

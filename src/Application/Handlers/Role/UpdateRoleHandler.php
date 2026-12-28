@@ -8,21 +8,22 @@ use App\Application\Commands\Role\UpdateRoleCommand;
 use App\Application\Security\CurrentUser;
 use App\Domain\DataTransportObjects\Role\RoleDTO;
 use App\Domain\Exception\ForbiddenException;
-use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Domain\ValueObjects\DateTimeValue;
 use Throwable;
 
 class UpdateRoleHandler extends RoleHandler {
     public function handle(UpdateRoleCommand $command, CurrentUser $currentUser) : RoleDTO {
         $this->repository->beginTransaction();
+
         try {
             $role = $this->repository->getById($command->id);
-            if (
-                !$currentUser->canManageRole($role->getAdminLevel())
-                || !$currentUser->canManageRole($command->adminLevel)
-            ) {
-                throw new ForbiddenException('Du får inte ändra roller över din egen administrativa nivå', );
+
+            if (!$currentUser->canManageRole($role->getAdminLevel())) {
+                throw new ForbiddenException(
+                    'Du får inte ändra roller över din egen administrativa nivå',
+                );
             }
+
             $role->setName($command->name);
             $role->setDescription($command->description);
             $role->setAdminLevel($command->adminLevel);
@@ -31,18 +32,21 @@ class UpdateRoleHandler extends RoleHandler {
 
             $this->repository->save($role);
 
+            // Ersätt rollens befintliga behörigheter
+            $this->repository->deletePermissions($role->getId());
+
+            $this->repository->savePermissions(
+                $role->getId(),
+                $command->permissions,
+            );
+
             $this->repository->commit();
 
-            $roleDto = RoleDTO::fromRole($role);
-
-            return $roleDto;
-        } catch (RoleAlreadyExistsException $e) {
-            $this->repository->rollBack();
-            throw $e;
+            return RoleDTO::fromRole($role)
+                ->withPermissions($command->permissions);
         } catch (Throwable $e) {
             $this->repository->rollBack();
             throw $e;
         }
-
     }
 }

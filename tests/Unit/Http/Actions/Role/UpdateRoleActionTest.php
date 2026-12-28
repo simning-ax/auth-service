@@ -60,6 +60,7 @@ final class UpdateRoleActionTest extends TestCase {
                 'adminLevel' => 1,
                 'createdAt' => '2026-01-01T10:00:00+00:00',
                 'updatedAt' => null,
+                'permissions' => ['roles.read'],
             ])
             ->withAttribute(
                 'currentUser',
@@ -175,10 +176,12 @@ final class UpdateRoleActionTest extends TestCase {
             ->withAttribute('currentUser', $currentUser)
             ->withParsedBody([
                 'id' => $roleId,
-                'name' => 'Admin',
-                'description' => 'Administrator role',
-                'adminLevel' => 100,
+                'name' => 'User',
+                'description' => 'Name',
+                'adminLevel' => 1,
                 'createdAt' => '2026-01-01T10:00:00+00:00',
+                'updatedAt' => null,
+                'permissions' => ['roles.read'],
             ]);
 
         $response = (new ResponseFactory())->createResponse();

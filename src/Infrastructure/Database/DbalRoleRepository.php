@@ -32,6 +32,13 @@ class DbalRoleRepository extends AbstractDbRepository implements RoleRepository 
         }
     }
 
+    public function deletePermissions(RoleId $roleId) : void {
+        $this->connection->delete(
+            'role_permissions',
+            ['role_id' => $roleId->toString()],
+        );
+    }
+
     /**
      * @return string[]
      */
