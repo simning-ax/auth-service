@@ -2,12 +2,17 @@
 
 Auth Service hanterar identiteter, användare, roller och lösenordslös autentisering för simning.ax-plattformen. Tjänsten är byggd med Slim 4 och används av webbklienter och andra mikrotjänster via Gateway Service.
 
-> **Status:** Inloggning med engångskod (OTC), JWT access tokens, stateless refresh tokens och utloggning är implementerade. Magic Links, TOTP och fullständig åtkomstkontroll för administrativa endpoints återstår.
+> Status: Lösenordslös inloggning med engångskod (OTC), JWT access tokens, stateless refresh tokens och utloggning är implementerade. Administrativa endpoints skyddas med autentisering och rollbaserade behörighetskontroller. Magic Links och TOTP återstår.
 
 ## Funktioner
 
 - Användarhantering: skapa, lista, hämta, uppdatera, soft delete och permanent borttagning.
 - Rollhantering och tilldelning/borttagning av användarroller.
+- Rollbaserad behörighetsstyrning med permissions kopplade till roller.
+- Administrativa nivåer (`adminLevel`) som begränsar vilka roller användare får hantera.
+- Skyddade endpoints för Users, Roles och UserRoles.
+- Lista tillgängliga behörigheter via `GET /permissions`.
+- Behörigheter returneras vid inloggning och förnyelse av access-token.
 - Synkronisering av rollen `Leader` med Group Service.
 - Lösenordslös inloggning med **One-Time Code (OTC)** via e-post.
 - JWT access tokens signerade med **HS256**.
@@ -21,7 +26,8 @@ Auth Service hanterar identiteter, användare, roller och lösenordslös autenti
 - **Auth Service** äger användare, roller, inloggningsflöden och utfärdande av tokens.
 - **Gateway Service** är den publika ingången och ska verifiera access-token, routa anrop och vidarebefordra betrodd identitetsinformation.
 - **Domäntjänster** äger sina egna data och tillämpar relevanta behörighetsregler. De får inte läsa Auth Services databas direkt.
-- Auth Services administrativa endpoints behöver skyddas med autentisering och lämpliga rättighetskontroller. Detta är separat arbete och ska inte betraktas som färdigt bara för att JWT utfärdas.
+- Auth Services administrativa endpoints skyddas av AuthMiddleware. Middleware skapar CurrentUser via CurrentUserProvider, som hämtar användarens roller och högsta administrativa nivå från databasen. Behörigheter kontrolleras i Actions och Handlers beroende på verksamhetslogik.
+- Gateway Service verifierar JWT och vidarebefordrar autentiserad identitet och behörigheter till Auth Service via X-User-Id och X-Service-Permissions. Dessa headers ska endast accepteras från en betrodd Gateway Service.
 
 Tjänsten använder ett action-baserat Slim-mönster med tunna HTTP Actions, Commands, Handlers, domänobjekt, repository-interface och DBAL-implementationer.
 
@@ -73,7 +79,16 @@ Vid godkänd kod markeras den som använd. Svaret innehåller access-token och a
       "email": "test@example.com",
       "firstName": "User",
       "lastName": "Name",
-      "roles": []
+      "roles": [
+        "Administrator",
+        "Leader"
+      ],
+      "permissions": [
+        "users.read",
+        "users.update",
+        "roles.read",
+        "userroles.create"
+      ]
     }
   }
 }
@@ -81,11 +96,16 @@ Vid godkänd kod markeras den som använd. Svaret innehåller access-token och a
 
 *Exemplet visar relevanta fält; det faktiska User-schemat innehåller även tidsstämplar.*
 
+Användarens permissions hämtas från samtliga tilldelade roller via role_permissions. Behörigheterna slås samman utan dubbletter och returneras som en del av användarinformationen.
+
 Refresh-token returneras **inte i JSON** utan sätts i en HTTP-cookie:
 
 ```http
 Set-Cookie: refreshToken=<jwt-refresh-token>; Path=/auth/refresh; HttpOnly; Secure; SameSite=Strict
 ```
+Vid tokenförnyelse hämtas användarens aktuella roller och permissions från databasen. Svaret innehåller därför samma användarstruktur som vid inloggning, inklusive roles och permissions.
+
+Ändringar av rollbehörigheter kan därmed återspeglas vid nästa tokenförnyelse.
 
 ### 3. Förnya tokens
 
@@ -128,8 +148,49 @@ API:et omfattar bland annat:
 | GET/POST | `/users/{id}/roles` | Lista/tilldela roller |
 | DELETE | `/users/{id}/roles/{roleId}` | Ta bort rolltilldelning |
 | GET | `/roles/{id}/users` | Lista användare med roll |
+| GET | `/permissions` | Lista tillgängliga permissions |
 
-Roller har bland annat `adminLevel` för administrativ delegering. Regler som hindrar användare från att höja sin egen nivå måste tillämpas i behörighetslagret.
+### Rollbaserad behörighetsstyrning
+
+Auth Service använder rollbaserad behörighetsstyrning (RBAC).
+
+- Användare tilldelas roller via `user_roles`.
+- Roller tilldelas permissions via `role_permissions`.
+- Tillgängliga permissions definieras i `Permission`-enumen.
+- En användares permissions är unionen av samtliga tilldelade rollers permissions.
+- Roller kan skapas utan permissions.
+- Vid uppdatering av en roll ersätts dess befintliga permissions med de angivna.
+
+Admin UI kan hämta tillgängliga permissions via `GET /permissions`.
+
+För att skapa eller uppdatera en roll måste request-body innehålla
+fältet `permissions`. En tom array är tillåten.
+
+Exempel:
+
+```json
+{
+  "name": "Administrator",
+  "description": "Administrator role",
+  "adminLevel": 50,
+  "permissions": [
+    "users.read",
+    "users.update",
+    "roles.read"
+  ]
+}
+```
+
+Permissions avgör vilka operationer användaren får utföra. adminLevel begränsar vilka administrativa nivåer användaren får hantera.
+
+En användare får:
+
+- Skapa roller med valfri giltig administrativ nivå.
+- Ändra eller ta bort befintliga roller vars nuvarande nivå inte överstiger den egna.
+- Tilldela och ta bort användarroller upp till och med den egna nivån.
+- Ändra sina egna roller endast vid maxAdminLevel = 100, med rätt permission.
+
+Uppdatering av egna användaruppgifter är tillåten utan USER_UPDATE, förutsatt att inga otillåtna rollförändringar görs.
 
 När rollen `Leader` tilldelas eller tas bort synkroniseras motsvarande användare med Group Service. Vid misslyckad synkronisering avbryts den lokala rolländringen och ett fel returneras. Observera att en lokal databastransaktion inte ensam kan garantera atomisk rollback över två tjänsters databaser.
 
@@ -260,6 +321,18 @@ GrumPHP kör kvalitetskontroller vid commit och CI kör testsviten vid push/PR. 
 
 Versionen definieras i `VERSION` och ska överensstämma med `info.version` i `openapi.yaml` enligt projektets versionskontroll. Releaser följer SemVer och publiceras via tjänstens releaseflöde.
 
+Integrationstester verifierar autentisering och behörighetskontroller för skyddade endpoints.
+
+Testerna omfattar bland annat:
+
+- HTTP 401 när autentisering saknas.
+- HTTP 403 när användaren saknar nödvändig permission.
+- Begränsningar utifrån `maxAdminLevel`.
+- Regler för ändring av egna roller.
+- Lagring och hämtning av `role_permissions`.
+- Permissions i inloggnings- och refresh-svar.
+- Validering av API-svar mot OpenAPI-kontraktet.
+
 ## Hälsostatus
 
 `GET /health` returnerar HTTP 200 om endpointen kan exekveras. Svarspayloaden visar tjänstens tillstånd (`ok` eller `degraded`) och status för beroenden, exempelvis databasen.
@@ -268,10 +341,13 @@ Versionen definieras i `VERSION` och ska överensstämma med `info.version` i `o
 
 - Magic Links som alternativ lösenordslös inloggning.
 - TOTP som andra faktor för Admin UI.
-- Skydd av administrativa endpoints med identitets- och behörighetskontroller i samspel med Gateway Service.
-- Verifiering av gatewayns JWT-hantering och betrodd vidarebefordran av identitetsinformation.
+- Verifiering av Gateway Services JWT-hantering och betrodd vidarebefordran av identitet och permissions.
 - Ytterligare härdning av autentiseringsflöden: rate limiting, CSRF/origin-kontroller, logghantering och policy för komprometterade stateless refresh tokens.
 
 ## Sammanfattning
 
-Auth Service är plattformens källa för identitet och roller. Den utfärdar JWT efter lösenordslös inloggning, medan Gateway Service ansvarar för att verifiera access tokens vid skyddade API-anrop. Varje mikrotjänst behåller ansvaret för sina egna data och domänregler.
+Auth Service är plattformens källa för identiteter, roller och behörigheter. Tjänsten utfärdar JWT efter lösenordslös inloggning och returnerar användarens samlade permissions från tilldelade roller.
+
+Gateway Service ansvarar för att verifiera access tokens och vidarebefordra betrodd identitetsinformation. Auth Service använder CurrentUser för att kontrollera permissions och administrativa nivåer vid skyddade operationer.
+
+Varje mikrotjänst behåller ansvaret för sina egna data och verksamhetsregler.
