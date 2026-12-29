@@ -16,25 +16,30 @@ class HealthService {
     }
 
     public function getHealth() : HealthDTO {
-        $checks = [];
+        $database = [
+            'status' => 'ok',
+            'lastMigration' => null,
+            'lastSeeding' => null,
+        ];
 
         try {
             $this->connection->executeQuery('SELECT 1');
-
-            $checks['database'] = 'ok';
-        } catch (Throwable) {
-            $checks['database'] = 'down';
+            $database['lastMigration'] = $this->getLastMigration();
+        } catch (Throwable $e) {
+            $database['status'] = 'error';
+            $database['message'] = $this->getDatabaseErrorMessage($e);
         }
 
-        $status = in_array('down', $checks, true)
-            ? 'degraded'
-            : 'ok';
+        $status = $database['status'] === 'ok'
+            ? 'ok'
+            : 'degraded';
 
         return new HealthDTO(
             $status,
             'auth-service',
             $this->getVersion(),
-            $checks,
+            $this->getRuntime(),
+            $database,
         );
     }
 
@@ -44,5 +49,56 @@ class HealthService {
                 dirname(__DIR__, 3) . '/VERSION',
             ) ?: 'unknown',
         );
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    private function getRuntime() : array {
+        $startedAt = getenv('CONTAINER_STARTED_AT');
+
+        return [
+            'startedAt' => $startedAt !== false && $startedAt !== ''
+                ? $startedAt
+                : null,
+            'phpVersion' => PHP_VERSION,
+        ];
+    }
+
+    private function getDatabaseErrorMessage(Throwable $exception) : string {
+        $current = $exception;
+
+        while ($current !== null) {
+            $code = (int)$current->getCode();
+
+            switch ($code) {
+                case 1146:
+                    return 'Migreringstabellen finns inte';
+                case 1045:
+                    return 'Felaktiga inloggningsuppgifter';
+
+                case 1049:
+                    return 'Databasen finns inte';
+
+                case 2002:
+                case 2003:
+                    return 'Databasservern kan inte nås';
+            }
+
+            $current = $current->getPrevious();
+        }
+
+        return 'Okänt databasfel';
+    }
+
+    private function getLastMigration() : ?string {
+        $result = $this->connection->fetchOne(
+            'SELECT MAX(end_time)
+         FROM phinxlog',
+        );
+
+        return $result === false || $result === null
+            ? null
+            : (string)$result;
     }
 }

@@ -19,8 +19,10 @@ final class ShowHealthAction extends Action {
     }
 
     protected function action() : Response {
-        return $this->respondWithData(
-            $this->healthService->getHealth(),
-        );
+        $health = $this->healthService->getHealth();
+
+        $statusCode = $health->getStatus() === 'ok' ? 200 : 503;
+
+        return $this->respondWithData($health, $statusCode);
     }
 }
