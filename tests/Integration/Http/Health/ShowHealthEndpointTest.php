@@ -25,7 +25,7 @@ final class ShowHealthEndpointTest extends BaseApiTestCases {
         );
 
         $payload = json_decode(
-            (string) $response->getBody(),
+            (string)$response->getBody(),
             true,
         );
 

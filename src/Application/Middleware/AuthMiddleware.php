@@ -4,27 +4,44 @@ declare(strict_types=1);
 
 namespace App\Application\Middleware;
 
+use App\Application\Security\CurrentUserProvider;
 use App\Domain\Exception\UnauthorizedException;
+use App\Domain\ValueObjects\UserId;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as Handler;
 
-final class AuthMiddleware implements MiddlewareInterface {
-    public function process(Request $request, Handler $handler) : Response {
-        $verified = $request->getHeaderLine('X-Auth-Verified');
-        $userId = $request->getHeaderLine('X-User-Id');
-        $roles = $request->getHeaderLine('X-User-Roles');
+class AuthMiddleware implements MiddlewareInterface {
+    public function __construct(private CurrentUserProvider $currentUserProvider) {
+    }
 
-        if ($verified !== 'true' || empty($userId)) {
-            throw new UnauthorizedException('Authentication required');
+    public function process(
+        Request $request,
+        Handler $handler,
+    ) : Response {
+        $userId = $request->getHeaderLine('X-User-Id');
+
+        $permissions = $request->getHeaderLine(
+            'X-Service-Permissions',
+        );
+
+        if ($userId === '') {
+            throw new UnauthorizedException(
+                'Authentication required',
+            );
         }
 
-        // Lägg auth‑kontext i request‑attributes
-        $request = $request
-            ->withAttribute('userId', $userId)
-            ->withAttribute('roles', $roles ? explode(',', $roles) : []);
+        $currentUser = $this->currentUserProvider->createCurrentUser(
+            new UserId($userId),
+            $permissions !== '' ? explode(',', $permissions) : [],
+        );
 
-        return $handler->handle($request);
+        return $handler->handle(
+            $request->withAttribute(
+                'currentUser',
+                $currentUser,
+            ),
+        );
     }
 }

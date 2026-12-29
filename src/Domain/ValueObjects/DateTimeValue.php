@@ -6,6 +6,7 @@ namespace App\Domain\ValueObjects;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use DateTimeZone;
 use Exception;
 use InvalidArgumentException;
 use JsonSerializable;
@@ -23,7 +24,7 @@ final class DateTimeValue implements JsonSerializable {
     public function __construct(string|DateTimeInterface $value) {
         if ($value instanceof DateTimeInterface) {
             $this->value = new DateTimeImmutable($value->format(DateTimeImmutable::ATOM));
-            $this->value = $this->value->setTimezone(new \DateTimeZone('Europe/Mariehamn'));
+            $this->value = $this->value->setTimezone(new DateTimeZone('Europe/Mariehamn'));
 
             return;
         }
@@ -34,7 +35,7 @@ final class DateTimeValue implements JsonSerializable {
             throw new InvalidArgumentException("Invalid datetime value: {$value}");
         }
 
-        $this->value = $dt->setTimezone(new \DateTimeZone('UTC'));
+        $this->value = $dt->setTimezone(new DateTimeZone('UTC'));
     }
 
     public static function fromString(string $value) : self {

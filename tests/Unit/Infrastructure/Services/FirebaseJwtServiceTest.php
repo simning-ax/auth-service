@@ -12,6 +12,7 @@ use App\Domain\ValueObjects\RoleId;
 use App\Domain\ValueObjects\UserId;
 use App\Infrastructure\Services\FirebaseJwtService;
 use PHPUnit\Framework\TestCase;
+use Throwable;
 
 final class FirebaseJwtServiceTest extends TestCase {
     public function testCreateAccessTokenReturnsJwt() : void {
@@ -34,6 +35,37 @@ final class FirebaseJwtServiceTest extends TestCase {
         self::assertCount(
             3,
             explode('.', $token),
+        );
+    }
+
+    private function createUser() : User {
+        return new User(
+            new UserId(
+                '550e8400-e29b-41d4-a716-446655440000',
+            ),
+            new Email(
+                'test@example.com',
+            ),
+            'User',
+            'Name',
+            new DateTimeValue(
+                '2026-01-01 00:00:00',
+            ),
+            null,
+            null,
+        );
+    }
+
+    private function createRole() : Role {
+        return new Role(
+            new RoleId(),
+            'Leader',
+            'Leader role',
+            10,
+            new DateTimeValue(
+                '2026-01-01 00:00:00',
+            ),
+            null,
         );
     }
 
@@ -103,7 +135,7 @@ final class FirebaseJwtServiceTest extends TestCase {
             900,
         );
 
-        $this->expectException(\Throwable::class);
+        $this->expectException(Throwable::class);
 
         $service->verify(
             'this-is-not-a-valid-token',
@@ -192,37 +224,6 @@ final class FirebaseJwtServiceTest extends TestCase {
 
         self::assertFalse(
             $service->isAccessToken($token),
-        );
-    }
-
-    private function createUser() : User {
-        return new User(
-            new UserId(
-                '550e8400-e29b-41d4-a716-446655440000',
-            ),
-            new Email(
-                'test@example.com',
-            ),
-            'User',
-            'Name',
-            new DateTimeValue(
-                '2026-01-01 00:00:00',
-            ),
-            null,
-            null,
-        );
-    }
-
-    private function createRole() : Role {
-        return new Role(
-            new RoleId(),
-            'Leader',
-            'Leader role',
-            10,
-            new DateTimeValue(
-                '2026-01-01 00:00:00',
-            ),
-            null,
         );
     }
 }

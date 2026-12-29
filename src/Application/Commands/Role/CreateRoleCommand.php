@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace App\Application\Commands\Role;
 
 class CreateRoleCommand {
-    private function __construct(public string $name, public string $description, public int $adminLevel) {
-
+    /**
+     * @param string[] $permissions
+     */
+    private function __construct(
+        public string $name,
+        public string $description,
+        public int $adminLevel,
+        public array $permissions,
+    ) {
     }
 
     /**
@@ -21,6 +28,11 @@ class CreateRoleCommand {
         $description = trim($data['description']);
         $adminLevel = filter_var($data['adminLevel'], FILTER_VALIDATE_INT);
 
-        return new self($name, $description, (int)$adminLevel);
+        return new self(
+            $name,
+            $description,
+            (int)$adminLevel,
+            $data['permissions'],
+        );
     }
 }

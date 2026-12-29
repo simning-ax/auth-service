@@ -7,6 +7,8 @@ namespace App\Http\Actions\User;
 use App\Application\Commands\User\UpdateUserCommand;
 use App\Application\Handlers\User\UpdateUserHandler;
 use App\Application\Validators\UpdateUserRequestValidator;
+use App\Domain\Enums\Permission;
+use App\Domain\Exception\ForbiddenException;
 use App\Domain\Exception\UserAlreadyExistsException;
 use App\Domain\Exception\ValidationException;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -21,10 +23,22 @@ class UpdateUserAction extends UserAction {
      * @throws UserAlreadyExistsException
      */
     protected function action() : Response {
-        $data = (array)$this->request->getParsedBody();
-        $data['userId'] = $this->request->getAttribute('id');
+        $currentUser = $this->request->getAttribute('currentUser');
+        $id = $this->request->getAttribute('id');
 
-        //Validera API-data
+        if (!$currentUser) {
+            throw new ForbiddenException('Saknar behörighet att uppdatera användarens uppgifter', );
+        }
+        if ($currentUser->getUserId()->toString() !== $id
+            && !$currentUser->hasPermission(Permission::USER_UPDATE)
+        ) {
+            throw new ForbiddenException('Saknar behörighet att uppdatera användarens uppgifter', );
+        }
+
+        $data = (array)$this->request->getParsedBody();
+        $data['userId'] = $id;
+
+        // Validera API-data
         $errors = UpdateUserRequestValidator::validate($data);
         if (count($errors) > 0) {
             throw new ValidationException('Felaktig indata', $errors);
@@ -32,7 +46,7 @@ class UpdateUserAction extends UserAction {
 
         $userCommand = UpdateUserCommand::fromRequest($data);
 
-        $dto = $this->handler->handle($userCommand);
+        $dto = $this->handler->handle($userCommand, $currentUser);
 
         return $this->respondWithData($dto, 200);
     }

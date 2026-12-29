@@ -7,8 +7,9 @@ namespace App\Domain\Entities;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\OneTimeCodeId;
 use App\Domain\ValueObjects\UserId;
+use JsonSerializable;
 
-class OneTimeCode implements \JsonSerializable {
+class OneTimeCode implements JsonSerializable {
     public function __construct(
         private OneTimeCodeId $id,
         private UserId $userId,

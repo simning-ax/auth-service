@@ -7,13 +7,13 @@ namespace App\Application\Handlers\Role;
 use App\Application\Commands\Role\CreateRoleCommand;
 use App\Domain\DataTransportObjects\Role\RoleDTO;
 use App\Domain\Entities\Role;
-use App\Domain\Exception\RoleAlreadyExistsException;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\RoleId;
 
 class CreateRoleHandler extends RoleHandler {
     public function handle(CreateRoleCommand $command) : RoleDTO {
         $this->repository->beginTransaction();
+
         try {
             $role = new Role(
                 new RoleId(),
@@ -26,19 +26,18 @@ class CreateRoleHandler extends RoleHandler {
 
             $this->repository->save($role);
 
-            $this->repository->commit();
+            $this->repository->savePermissions(
+                $role->getId(),
+                $command->permissions,
+            );
 
-        } catch (RoleAlreadyExistsException $e) {
-            $this->repository->rollBack();
-            throw $e;
+            $this->repository->commit();
         } catch (\Throwable $e) {
             $this->repository->rollBack();
             throw $e;
         }
 
-        $roleDto = RoleDTO::fromRole($role);
-
-        return $roleDto;
-
+        return RoleDTO::fromRole($role)
+            ->withPermissions($command->permissions);
     }
 }

@@ -16,6 +16,7 @@ use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\Email;
 use App\Domain\ValueObjects\UserId;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class RequestOneTimeCodeHandlerTest extends TestCase {
     public function testHandleReturnsSuccessWhenUserDoesNotExist() : void {
@@ -197,7 +198,7 @@ final class RequestOneTimeCodeHandlerTest extends TestCase {
             ->expects($this->once())
             ->method('save')
             ->willThrowException(
-                new \RuntimeException(
+                new RuntimeException(
                     'Database error',
                 ),
             );
@@ -217,7 +218,7 @@ final class RequestOneTimeCodeHandlerTest extends TestCase {
         );
 
         $this->expectException(
-            \RuntimeException::class,
+            RuntimeException::class,
         );
 
         $handler->handle(

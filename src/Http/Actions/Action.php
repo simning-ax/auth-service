@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Actions;
 
+use App\Application\Security\CurrentUser;
 use App\Domain\DataTransportObjects\Auth\AuthenticationDTO;
 use App\Domain\Exception\DomainRecordNotFoundException;
 use Dflydev\FigCookies\FigResponseCookies;
@@ -65,6 +66,10 @@ abstract class Action {
         }
 
         return $this->args[$name];
+    }
+
+    protected function getCurrentUser() : ?CurrentUser {
+        return $this->request->getAttribute('currentUser');
     }
 
     protected function respondWithData(mixed $data = null, int $statusCode = 200) : Response {

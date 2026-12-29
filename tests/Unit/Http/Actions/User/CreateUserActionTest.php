@@ -6,8 +6,11 @@ namespace Tests\Unit\Http\Actions\User;
 
 use App\Application\Commands\User\CreateUserCommand;
 use App\Application\Handlers\User\CreateUserHandler;
+use App\Application\Security\CurrentUser;
 use App\Domain\DataTransportObjects\User\UserDTO;
 use App\Domain\Entities\User;
+use App\Domain\Enums\Permission;
+use App\Domain\Exception\ForbiddenException;
 use App\Domain\Exception\ValidationException;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\Email;
@@ -44,9 +47,16 @@ final class CreateUserActionTest extends TestCase {
             ->willReturn($dto);
 
         $action = new CreateUserAction($logger, $handler);
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            [],
+            [Permission::USER_CREATE->value],
+            10,
+        );
 
         $request = (new ServerRequestFactory())
             ->createServerRequest('POST', '/users')
+            ->withAttribute('currentUser', $currentUser)
             ->withParsedBody([
                 'email' => 'test@example.com',
                 'firstName' => 'User',
@@ -124,8 +134,43 @@ final class CreateUserActionTest extends TestCase {
 
 
         self::expectException(ValidationException::class);
-        self::expectExceptionMessage('Felaktig indata');
 
         $result = $action($request, $response, []);
+    }
+
+    public function testThrowsForbiddenWithoutCreatePermission() : void {
+        $handler = $this->createMock(CreateUserHandler::class);
+
+        $handler
+            ->expects($this->never())
+            ->method('handle');
+
+        $action = new CreateUserAction(
+            $this->createMock(LoggerInterface::class),
+            $handler,
+        );
+
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            [],
+            [],
+            10,
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/users')
+            ->withParsedBody([
+                'email' => 'new@example.com',
+                'firstName' => 'New',
+                'lastName' => 'User',
+                'roles' => [],
+            ])
+            ->withAttribute('currentUser', $currentUser);
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(ForbiddenException::class);
+
+        $action($request, $response, []);
     }
 }

@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Http\Permission;
+
+use App\Domain\Enums\Permission;
+use Slim\Psr7\Factory\ServerRequestFactory;
+use Tests\Integration\BaseApiTestCases;
+
+final class GetPermissionsEndpointTest extends BaseApiTestCases {
+    private const CURRENT_USER_ID = '550e8400-e29b-41d4-a716-446655440000';
+    private const CURRENT_ROLE_ID = '11111111-1111-1111-1111-111111111111';
+
+    protected function setUp() : void {
+        parent::setUp();
+
+        $this->loadSchema('users');
+        $this->loadSchema('roles');
+        $this->loadSchema('user_roles');
+
+        $this->seed('users', [
+            [
+                'id' => self::CURRENT_USER_ID,
+                'email' => 'admin@example.com',
+                'first_name' => 'Admin',
+                'last_name' => 'User',
+                'created_at' => '2026-06-10 10:00:00',
+                'updated_at' => null,
+                'deleted_at' => null,
+            ],
+        ]);
+
+        $this->seed('roles', [
+            [
+                'id' => self::CURRENT_ROLE_ID,
+                'name' => 'Administrator',
+                'description' => 'Administrator role',
+                'admin_level' => 50,
+                'created_at' => '2026-06-10 10:00:00',
+                'updated_at' => null,
+            ],
+        ]);
+
+        $this->seed('user_roles', [
+            [
+                'user_id' => self::CURRENT_USER_ID,
+                'role_id' => self::CURRENT_ROLE_ID,
+            ],
+        ]);
+    }
+
+    public function testReturns200WithAllPermissions() : void {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/permissions')
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID)
+            ->withHeader('X-Service-Permissions', 'roles.read');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $payload = json_decode((string)$response->getBody(), true);
+
+        self::assertIsArray($payload);
+        self::assertSame(200, $payload['statusCode']);
+
+        $expectedPermissions = array_map(
+            static fn (Permission $permission) : array => [
+                'name' => $permission->name,
+                'value' => $permission->value,
+            ],
+            Permission::cases(),
+        );
+
+        self::assertSame($expectedPermissions, $payload['data']);
+
+        $this->validateRequest($request);
+        $this->validateResponse('/permissions', 'get', $response);
+    }
+
+    public function testReturns403WithoutPermission() : void {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/permissions')
+            ->withHeader('X-User-Id', self::CURRENT_USER_ID);
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(403, $response->getStatusCode());
+
+        $payload = json_decode((string)$response->getBody(), true);
+
+        self::assertIsArray($payload);
+        self::assertSame(403, $payload['statusCode']);
+        self::assertSame('ForbiddenException', $payload['error']['type']);
+
+        $this->validateResponse('/permissions', 'get', $response);
+    }
+
+    public function testReturns401WithoutAuthentication() : void {
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/permissions');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(401, $response->getStatusCode());
+
+        $payload = json_decode((string)$response->getBody(), true);
+
+        self::assertIsArray($payload);
+        self::assertSame(401, $payload['statusCode']);
+        self::assertSame('UnauthorizedException', $payload['error']['type']);
+
+        $this->validateResponse('/permissions', 'get', $response);
+    }
+}

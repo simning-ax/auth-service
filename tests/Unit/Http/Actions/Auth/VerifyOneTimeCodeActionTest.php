@@ -20,22 +20,6 @@ use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
 final class VerifyOneTimeCodeActionTest extends TestCase {
-    private function createUser() : User {
-        return new User(
-            new UserId(
-                '550e8400-e29b-41d4-a716-446655440000',
-            ),
-            new Email(
-                'test@example.com',
-            ),
-            'User',
-            'Name',
-            new DateTimeValue('2026-01-01 00:00:00'),
-            null,
-            null,
-        );
-    }
-
     public function testReturnsVerifyOneTimeCodeDto() : void {
         $logger = $this->createMock(
             LoggerInterface::class,
@@ -123,5 +107,21 @@ final class VerifyOneTimeCodeActionTest extends TestCase {
         self::assertStringContainsString('HttpOnly', $result->getHeaderLine('Set-Cookie'));
         self::assertStringContainsString('Secure', $result->getHeaderLine('Set-Cookie'));
 
+    }
+
+    private function createUser() : User {
+        return new User(
+            new UserId(
+                '550e8400-e29b-41d4-a716-446655440000',
+            ),
+            new Email(
+                'test@example.com',
+            ),
+            'User',
+            'Name',
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+            null,
+        );
     }
 }

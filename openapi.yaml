@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Auth Service API
-  version: 1.1.8
+  version: 1.1.9
   description: >-
     OpenAPI för autentiserings- och användarhanteringstjänster i simning.ax-miljön
 
@@ -77,7 +77,36 @@ paths:
                     type: integer
                   data:
                     $ref: '#/components/schemas/User'
-
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: User already exists
           content:
@@ -131,6 +160,36 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/User'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
   /users/{id}:
     get:
@@ -174,6 +233,36 @@ paths:
                   statusCode:
                     type: integer
                     example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -225,6 +314,37 @@ paths:
                     example: 200
                   data:
                     $ref: '#/components/schemas/User'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
         '404':
           description: User not found
@@ -287,6 +407,36 @@ paths:
       responses:
         '204':
           description: User deleted
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: User not found
           content:
@@ -317,11 +467,39 @@ paths:
           schema:
             type: string
             format: uuid
-
       responses:
         '204':
           description: User permanently deleted
-
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: User not found
           content:
@@ -366,7 +544,36 @@ paths:
                     example: 201
                   data:
                     $ref: '#/components/schemas/Role'
-
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Role already exists
           content:
@@ -420,6 +627,36 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Role'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
 
   /roles/{id}:
     get:
@@ -456,6 +693,36 @@ paths:
                   statusCode:
                     type: integer
                     example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -507,7 +774,36 @@ paths:
                     example: 200
                   data:
                     $ref: '#/components/schemas/Role'
-
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Role not found
           content:
@@ -568,6 +864,36 @@ paths:
       responses:
         '204':
           description: Role deleted
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Role not found
           content:
@@ -625,6 +951,36 @@ paths:
                   statusCode:
                     type: integer
                     example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -703,6 +1059,36 @@ paths:
                     example: 400
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: User not found
           content:
@@ -754,6 +1140,36 @@ paths:
                   statusCode:
                     type: integer
                     example: 400
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
         '404':
@@ -818,6 +1234,36 @@ paths:
                     example: 404
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Role not found
           content:
@@ -833,6 +1279,73 @@ paths:
                     example: 404
                   error:
                     $ref: '#/components/schemas/ErrorResponse'
+
+  /permissions:
+    get:
+      tags:
+        - Permissions
+      summary: Get all available permissions
+      description: Returns all permissions defined in the Permission enum.
+      operationId: getPermissions
+      responses:
+        '200':
+          description: Permissions retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - data
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - name
+                        - value
+                      properties:
+                        name:
+                          type: string
+                          example: USER_CREATE
+                        value:
+                          type: string
+                          example: users.create
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - statusCode
+                  - error
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 403
+                  error:
+                    $ref: '#/components/schemas/ErrorResponse'
+
   /auth/login:
     post:
       summary: Request OTP code
@@ -1211,6 +1724,7 @@ components:
         - name
         - description
         - adminLevel
+        - permissions
       properties:
         name:
           type: string
@@ -1221,6 +1735,11 @@ components:
         adminLevel:
           type: integer
           example: 100
+        permissions:
+          type: array
+          items:
+            type: string
+            example: roles.read, roles.create
 
     UpdateRoleRequest:
       type: object
@@ -1230,6 +1749,7 @@ components:
         - name
         - description
         - adminLevel
+        - permissions
         - createdAt
         - updatedAt
       properties:
@@ -1245,6 +1765,11 @@ components:
         adminLevel:
           type: integer
           example: 100
+        permissions:
+          type: array
+          items:
+            type: string
+            example: roles.read, roles.create
         createdAt:
           type: string
           format: date-time
@@ -1262,6 +1787,7 @@ components:
         - firstName
         - lastName
         - roles
+        - permissions
         - updatedAt
         - createdAt
         - deletedAt
@@ -1283,6 +1809,12 @@ components:
             format: uuid
           example:
             - 12345678-1234-1234-1234-1234567890ab
+        permissions:
+          type: array
+          items:
+            type: string
+          example:
+            - roles.read, users.read
         createdAt:
           type: string
           format: date-time
@@ -1303,6 +1835,7 @@ components:
         - name
         - description
         - adminLevel
+        - permissions
         - updatedAt
         - createdAt
       properties:
@@ -1318,6 +1851,11 @@ components:
         adminLevel:
           type: integer
           example: 100
+        permissions:
+          type: array
+          items:
+            type: string
+            example: roles.read, roles.create
         createdAt:
           type: string
           format: date-time

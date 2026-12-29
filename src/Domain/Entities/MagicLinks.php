@@ -7,8 +7,9 @@ namespace App\Domain\Entities;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\MagicLinkId;
 use App\Domain\ValueObjects\UserId;
+use JsonSerializable;
 
-class MagicLinks implements \JsonSerializable {
+class MagicLinks implements JsonSerializable {
     public function __construct(
         private MagicLinkId $id,
         private UserId $userId,

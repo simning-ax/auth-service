@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Application\Middleware\AuthMiddleware;
 use App\Http\Actions\Auth\LogoutAction;
 use App\Http\Actions\Auth\RefreshAccessTokenAction;
 use App\Http\Actions\Auth\RequestOneTimeCodeAction;
 use App\Http\Actions\Auth\VerifyOneTimeCodeAction;
 use App\Http\Actions\Health\ShowHealthAction;
+use App\Http\Actions\Permission\GetPermissionsAction;
 use App\Http\Actions\Role\CreateRoleAction;
 use App\Http\Actions\Role\DeleteRoleAction;
 use App\Http\Actions\Role\GetAllRolesAction;
@@ -23,31 +25,36 @@ use App\Http\Actions\UserRole\DeleteUserRoleAction;
 use App\Http\Actions\UserRole\GetRoleUsersAction;
 use App\Http\Actions\UserRole\GetUserRolesAction;
 use Slim\App;
+use Slim\Routing\RouteCollectorProxy;
 
 return function (App $app) : void {
     $app->get('/health', ShowHealthAction::class);
-
-    $app->post('/users', CreateUserAction::class);
-    $app->get('/users', GetAllUsersAction::class);
-    $app->get('/users/{id}', GetUserAction::class);
-    $app->put('/users/{id}', UpdateUserAction::class);
-    $app->delete('/users/{id}', SoftDeleteUserAction::class);
-    $app->delete('/users/{id}/permanent', RemoveUserAction::class);
-    $app->post('/roles', CreateRoleAction::class);
-    $app->get('/roles', GetAllRolesAction::class);
-    $app->get('/roles/{id}', GetRoleAction::class);
-    $app->put('/roles/{id}', UpdateRoleAction::class);
-    $app->delete('/roles/{id}', DeleteRoleAction::class);
-
-    $app->post('/users/{id}/roles', CreateUserRoleAction::class);
-    $app->get('/users/{id}/roles', GetUserRolesAction::class);
-    $app->delete('/users/{id}/roles/{roleId}', DeleteUserRoleAction::class);
-    $app->get('/roles/{id}/users', GetRoleUsersAction::class);
 
     // Authentication routes
     $app->post('/auth/login', RequestOneTimeCodeAction::class);
     $app->post('/auth/verify', VerifyOneTimeCodeAction::class);
     $app->post('/auth/refresh', RefreshAccessTokenAction::class);
     $app->delete('/auth/refresh', LogoutAction::class);
+
+    // Skyddade endpoints
+    $app->group('', function (RouteCollectorProxy $group) : void {
+        $group->post('/users', CreateUserAction::class);
+        $group->get('/users', GetAllUsersAction::class);
+        $group->get('/users/{id}', GetUserAction::class);
+        $group->put('/users/{id}', UpdateUserAction::class);
+        $group->delete('/users/{id}', SoftDeleteUserAction::class);
+        $group->delete('/users/{id}/permanent', RemoveUserAction::class);
+        $group->post('/roles', CreateRoleAction::class);
+        $group->get('/roles', GetAllRolesAction::class);
+        $group->get('/roles/{id}', GetRoleAction::class);
+        $group->put('/roles/{id}', UpdateRoleAction::class);
+        $group->delete('/roles/{id}', DeleteRoleAction::class);
+        $group->get('/permissions', GetPermissionsAction::class);
+
+        $group->post('/users/{id}/roles', CreateUserRoleAction::class);
+        $group->get('/users/{id}/roles', GetUserRolesAction::class);
+        $group->delete('/users/{id}/roles/{roleId}', DeleteUserRoleAction::class);
+        $group->get('/roles/{id}/users', GetRoleUsersAction::class);
+    })->add(AuthMiddleware::class);
 
 };

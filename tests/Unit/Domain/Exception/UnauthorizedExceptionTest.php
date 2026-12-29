@@ -8,6 +8,7 @@ namespace Tests\Unit\Domain\Exception;
 
 use App\Domain\Exception\UnauthorizedException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 class UnauthorizedExceptionTest extends TestCase {
     public function testCanBeInstantiated() : void {
@@ -25,7 +26,7 @@ class UnauthorizedExceptionTest extends TestCase {
     public function testExtendsRuntimeException() : void {
         $exception = new UnauthorizedException('Test');
 
-        $this->assertInstanceOf(\RuntimeException::class, $exception);
+        $this->assertInstanceOf(RuntimeException::class, $exception);
     }
 
     public function testDetailsAreStored() : void {

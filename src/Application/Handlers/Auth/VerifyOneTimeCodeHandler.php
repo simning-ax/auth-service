@@ -12,6 +12,7 @@ use App\Domain\DataTransportObjects\User\UserDTO;
 use App\Domain\Entities\Role;
 use App\Domain\Exception\ValidationException;
 use App\Domain\Repositories\OneTimeCodeRepository;
+use App\Domain\Repositories\RoleRepository;
 use App\Domain\Repositories\UserRepository;
 use App\Domain\Repositories\UserRoleRepository;
 
@@ -22,6 +23,7 @@ class VerifyOneTimeCodeHandler extends OneTimeCodeHandler {
         MailService $mailService,
         private UserRoleRepository $userRoleRepository,
         private JwtService $jwtService,
+        private RoleRepository $roleRepository,
     ) {
         parent::__construct($userRepository, $oneTimeCodeRepository, $mailService);
     }
@@ -59,11 +61,20 @@ class VerifyOneTimeCodeHandler extends OneTimeCodeHandler {
 
         $roles = $this->userRoleRepository->getRoles($user->getId());
 
+        $permissions = [];
+        foreach ($roles as $role) {
+            $permissions = array_merge(
+                $permissions,
+                $this->roleRepository->getPermissions($role->getId()),
+            );
+        }
+
+        $permissions = array_values(array_unique($permissions));
         $accessToken = $this->jwtService->createAccessToken(
             $user,
             $roles,
         );
-        $refreshToken = $this->jwtService->createRefreshToken($user, );
+        $refreshToken = $this->jwtService->createRefreshToken($user);
 
         return new AuthenticationDTO(
             $accessToken,
@@ -73,7 +84,7 @@ class VerifyOneTimeCodeHandler extends OneTimeCodeHandler {
                     static fn (Role $role) : string => $role->getName(),
                     $roles,
                 ),
-            ),
+            )->withPermissions($permissions),
         );
     }
 }

@@ -7,10 +7,12 @@ namespace App\Domain\DataTransportObjects\User;
 use App\Domain\Entities\User;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\UserId;
+use JsonSerializable;
 
-class UserDTO implements \JsonSerializable {
+class UserDTO implements JsonSerializable {
     /**
      * @param array<string> $roles
+     * @param array<string> $permissions
      */
     private function __construct(
         private UserId $id,
@@ -21,6 +23,7 @@ class UserDTO implements \JsonSerializable {
         private DateTimeValue $createdAt,
         private ?DateTimeValue $deletedAt,
         private array $roles,
+        private array $permissions,
     ) {
     }
 
@@ -33,6 +36,7 @@ class UserDTO implements \JsonSerializable {
             $user->getUpdatedAt() ?? null,
             $user->getCreatedAt(),
             $user->getDeletedAt() ?? null,
+            [],
             [],
         );
     }
@@ -50,6 +54,24 @@ class UserDTO implements \JsonSerializable {
             $this->createdAt,
             $this->deletedAt,
             $roles,
+            $this->permissions,
+        );
+    }
+
+    /**
+     * @param string[] $permissions
+     */
+    public function withPermissions(array $permissions) : self {
+        return new self(
+            $this->id,
+            $this->email,
+            $this->firstName,
+            $this->lastName,
+            $this->updatedAt,
+            $this->createdAt,
+            $this->deletedAt,
+            $this->roles,
+            $permissions,
         );
     }
 
@@ -63,6 +85,7 @@ class UserDTO implements \JsonSerializable {
             'firstName' => $this->firstName,
             'lastName' => $this->lastName,
             'roles' => $this->roles,
+            'permissions' => $this->permissions,
             'updatedAt' => $this->updatedAt?->toISOString(),
             'createdAt' => $this->createdAt->toISOString(),
             'deletedAt' => $this->deletedAt?->toISOString(),

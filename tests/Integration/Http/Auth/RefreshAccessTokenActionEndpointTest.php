@@ -14,26 +14,6 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 use Tests\Integration\BaseApiTestCases;
 
 final class RefreshAccessTokenActionEndpointTest extends BaseApiTestCases {
-    protected function setUp() : void {
-        parent::setUp();
-
-        $this->loadSchema('users');
-        $this->loadSchema('roles');
-        $this->loadSchema('user_roles');
-
-        $this->seed('users', [
-            [
-                'id' => '550e8400-e29b-41d4-a716-446655440000',
-                'email' => 'test@example.com',
-                'first_name' => 'User',
-                'last_name' => 'Name',
-                'created_at' => '2026-01-01 00:00:00',
-                'updated_at' => null,
-                'deleted_at' => null,
-            ],
-        ]);
-    }
-
     public function testRefreshReturnsNewTokens() : void {
         /** @var JwtService $jwtService */
         $jwtService = $this->app->getContainer()->get(JwtService::class);
@@ -63,6 +43,18 @@ final class RefreshAccessTokenActionEndpointTest extends BaseApiTestCases {
 
         $this->validateRequest($request);
         $this->validateResponse('/auth/refresh', 'POST', $response);
+    }
+
+    private function createUser() : User {
+        return new User(
+            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
+            new Email('test@example.com', ),
+            'User',
+            'Name',
+            new DateTimeValue('2026-01-01 00:00:00', ),
+            null,
+            null,
+        );
     }
 
     public function testRefreshFailsWhenAccessTokenIsUsed() : void {
@@ -143,15 +135,23 @@ final class RefreshAccessTokenActionEndpointTest extends BaseApiTestCases {
         $this->validateResponse('/auth/refresh', 'POST', $response);
     }
 
-    private function createUser() : User {
-        return new User(
-            new UserId('550e8400-e29b-41d4-a716-446655440000', ),
-            new Email('test@example.com', ),
-            'User',
-            'Name',
-            new DateTimeValue('2026-01-01 00:00:00', ),
-            null,
-            null,
-        );
+    protected function setUp() : void {
+        parent::setUp();
+
+        $this->loadSchema('users');
+        $this->loadSchema('roles');
+        $this->loadSchema('user_roles');
+
+        $this->seed('users', [
+            [
+                'id' => '550e8400-e29b-41d4-a716-446655440000',
+                'email' => 'test@example.com',
+                'first_name' => 'User',
+                'last_name' => 'Name',
+                'created_at' => '2026-01-01 00:00:00',
+                'updated_at' => null,
+                'deleted_at' => null,
+            ],
+        ]);
     }
 }

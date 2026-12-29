@@ -69,7 +69,7 @@ final class GetUserHandlerTest extends TestCase {
             ->method('getAll')
             ->willReturn([]);
 
-        $handler = new GetUserHandler($repository, $userRoleRepository) ;
+        $handler = new GetUserHandler($repository, $userRoleRepository);
 
         $result = $handler->getAll();
 

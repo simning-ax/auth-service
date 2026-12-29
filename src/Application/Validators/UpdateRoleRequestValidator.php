@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Validators;
 
+use App\Domain\Enums\Permission;
 use DateMalformedStringException;
+use DateTimeImmutable;
 
 class UpdateRoleRequestValidator {
     /**
@@ -39,24 +41,47 @@ class UpdateRoleRequestValidator {
             $errors['adminLevel'] = 'AdminLevel must be between 0 and 100.';
         }
 
+        if (!isset($data['permissions'])) {
+            $errors['permissions'] = 'Permissions is required.';
+        } elseif (!is_array($data['permissions'])) {
+            $errors['permissions'] = 'Permissions must be an array.';
+        } else {
+            foreach ($data['permissions'] as $permission) {
+                if (
+                    !is_string($permission)
+                    || Permission::tryFrom($permission) === null
+                ) {
+                    $errors['permissions'] = 'Invalid permission.';
+                    break;
+                }
+            }
+
+            if (
+                !isset($errors['permissions'])
+                && count($data['permissions']) !== count(array_unique($data['permissions']))
+            ) {
+                $errors['permissions'] = 'Duplicate permissions are not allowed.';
+            }
+        }
+
         try {
             if (!isset($data['createdAt'])) {
                 $errors['createdAt'] = 'Created at is required.';
             } else {
-                $createdAt = new \DateTimeImmutable($data['createdAt']);
+                $createdAt = new DateTimeImmutable($data['createdAt']);
             }
         } catch (DateMalformedStringException $e) {
             $errors['createdAt'] = 'Invalid created date.';
         }
         try {
             if (isset($data['updatedAt'])) {
-                $updatedAt = new \DateTimeImmutable($data['updatedAt']);
+                $updatedAt = new DateTimeImmutable($data['updatedAt']);
             }
         } catch (DateMalformedStringException $e) {
             $errors['updatedAt'] = 'Invalid updated date.';
         }
 
-        if (count($data) > 7) {
+        if (count($data) > 8) {
             $errors['tooManyFields'] = 'Too many fields.';
         }
 

@@ -32,6 +32,38 @@ class DbalRoleRepository extends AbstractDbRepository implements RoleRepository 
         }
     }
 
+    public function deletePermissions(RoleId $roleId) : void {
+        $this->connection->delete(
+            'role_permissions',
+            ['role_id' => $roleId->toString()],
+        );
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getPermissions(RoleId $roleId) : array {
+        return $this->connection->fetchFirstColumn(
+            'SELECT permission
+         FROM role_permissions
+         WHERE role_id = ?
+         ORDER BY permission',
+            [$roleId->toString()],
+        );
+    }
+
+    /**
+     * @param string[] $permissions
+     */
+    public function savePermissions(RoleId $roleId, array $permissions) : void {
+        foreach ($permissions as $permission) {
+            $this->connection->insert('role_permissions', [
+                'role_id' => $roleId->toString(),
+                'permission' => $permission,
+            ]);
+        }
+    }
+
     /**
      * @return list<Role>
      * @throws Exception

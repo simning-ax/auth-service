@@ -6,11 +6,15 @@ namespace Http\Actions\Role;
 
 use App\Application\Commands\Role\UpdateRoleCommand;
 use App\Application\Handlers\Role\UpdateRoleHandler;
+use App\Application\Security\CurrentUser;
 use App\Domain\DataTransportObjects\Role\RoleDTO;
 use App\Domain\Entities\Role;
+use App\Domain\Enums\Permission;
+use App\Domain\Exception\ForbiddenException;
 use App\Domain\Exception\ValidationException;
 use App\Domain\ValueObjects\DateTimeValue;
 use App\Domain\ValueObjects\RoleId;
+use App\Domain\ValueObjects\UserId;
 use App\Http\Actions\Role\UpdateRoleAction;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -56,7 +60,18 @@ final class UpdateRoleActionTest extends TestCase {
                 'adminLevel' => 1,
                 'createdAt' => '2026-01-01T10:00:00+00:00',
                 'updatedAt' => null,
-            ]);
+                'permissions' => ['roles.read'],
+            ])
+            ->withAttribute(
+                'currentUser',
+                new CurrentUser(
+                    new UserId('550e8400-e29b-41d4-a716-446655440000'),
+                    [],
+                    [Permission::ROLE_UPDATE->value],
+                    50,
+                ),
+            );
+
 
         $response = new ResponseFactory()->createResponse();
 
@@ -77,6 +92,21 @@ final class UpdateRoleActionTest extends TestCase {
         self::assertSame('Name', $payload['data']['description']);
 
         self::assertSame(1, $payload['data']['adminLevel']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decodeJsonResponse(ResponseInterface $response) : array {
+        $body = (string)$response->getBody();
+
+        self::assertNotSame('', $body);
+
+        $decoded = json_decode($body, true);
+
+        self::assertIsArray($decoded);
+
+        return $decoded;
     }
 
     public function testUpdatesRoleAndThrowsExceptionWhenRequestBodyIsInvalid() : void {
@@ -123,18 +153,41 @@ final class UpdateRoleActionTest extends TestCase {
 
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function decodeJsonResponse(ResponseInterface $response) : array {
-        $body = (string)$response->getBody();
+    public function testThrowsForbiddenWithoutUpdatePermission() : void {
+        $roleId = '660e8400-e29b-41d4-a716-446655440000';
 
-        self::assertNotSame('', $body);
+        $handler = $this->createMock(UpdateRoleHandler::class);
+        $handler
+            ->expects($this->never())
+            ->method('handle');
 
-        $decoded = json_decode($body, true);
+        $action = new UpdateRoleAction($this->createMock(LoggerInterface::class), $handler, );
 
-        self::assertIsArray($decoded);
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            [],
+            [],
+            50,
+        );
 
-        return $decoded;
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('PUT', "/roles/$roleId")
+            ->withAttribute('id', $roleId)
+            ->withAttribute('currentUser', $currentUser)
+            ->withParsedBody([
+                'id' => $roleId,
+                'name' => 'User',
+                'description' => 'Name',
+                'adminLevel' => 1,
+                'createdAt' => '2026-01-01T10:00:00+00:00',
+                'updatedAt' => null,
+                'permissions' => ['roles.read'],
+            ]);
+
+        $response = (new ResponseFactory())->createResponse();
+
+        $this->expectException(ForbiddenException::class);
+
+        $action($request, $response, []);
     }
 }

@@ -7,9 +7,12 @@ namespace Tests\Unit\Application\Handlers\UserRole;
 use App\Application\Clients\GroupService\GroupServiceClient;
 use App\Application\Commands\UserRole\UserRoleCommand;
 use App\Application\Handlers\UserRole\SaveUserRoleHandler;
+use App\Application\Security\CurrentUser;
 use App\Domain\Entities\Role;
 use App\Domain\Entities\User;
 use App\Domain\Entities\UserRole;
+use App\Domain\Enums\Permission;
+use App\Domain\Exception\ForbiddenException;
 use App\Domain\Exception\GroupServiceUnavailableException;
 use App\Domain\Repositories\RoleRepository;
 use App\Domain\Repositories\UserRepository;
@@ -58,7 +61,16 @@ final class SaveUserRoleHandlerTest extends TestCase {
             $groupServiceClient,
         );
 
-        $handler->handle($command);
+        $handler->handle($command, $this->createCurrentUser());
+    }
+
+    private function createCurrentUser(int $maxAdminLevel = 50) : CurrentUser {
+        return new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440002'),
+            [],
+            [Permission::USER_ROLE_CREATE->value],
+            $maxAdminLevel,
+        );
     }
 
     public function testLeaderRoleTriggersGroupServiceSync() : void {
@@ -133,7 +145,7 @@ final class SaveUserRoleHandlerTest extends TestCase {
             $groupServiceClient,
         );
 
-        $handler->handle($command);
+        $handler->handle($command, $this->createCurrentUser());
     }
 
     public function testRollsBackTransactionWhenGroupServiceFails() : void {
@@ -215,7 +227,7 @@ final class SaveUserRoleHandlerTest extends TestCase {
             GroupServiceUnavailableException::class,
         );
 
-        $handler->handle($command);
+        $handler->handle($command, $this->createCurrentUser());
     }
 
     public function testSaveAllCreatesOneUserRolePerRoleId() : void {
@@ -242,6 +254,7 @@ final class SaveUserRoleHandlerTest extends TestCase {
                 '660e8400-e29b-41d4-a716-446655440000',
                 '660e8400-e29b-41d4-a716-446655440001',
             ],
+            $this->createCurrentUser(),
         );
     }
 
@@ -268,6 +281,7 @@ final class SaveUserRoleHandlerTest extends TestCase {
         $handler->saveAll(
             $userId,
             [],
+            $this->createCurrentUser(),
         );
     }
 
@@ -334,6 +348,159 @@ final class SaveUserRoleHandlerTest extends TestCase {
                 '660e8400-e29b-41d4-a716-446655440000',
                 '660e8400-e29b-41d4-a716-446655440001',
             ],
+            $this->createCurrentUser(),
+        );
+    }
+
+    public function testAllowsAssigningRoleAtOwnAdminLevel() : void {
+        $command = UserRoleCommand::fromRequest([
+            'userId' => '550e8400-e29b-41d4-a716-446655440000',
+            'roleId' => '660e8400-e29b-41d4-a716-446655440000',
+        ]);
+
+        $user = new User(
+            new UserId('550e8400-e29b-41d4-a716-446655440000'),
+            new Email('test@example.com'),
+            'User',
+            'Name',
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+            null,
+        );
+
+        $role = new Role(
+            new RoleId('660e8400-e29b-41d4-a716-446655440000'),
+            'Administrator',
+            'Administrator role',
+            50,
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+        );
+
+        $repository = $this->createMock(UserRoleRepository::class);
+
+        $repository
+            ->expects($this->once())
+            ->method('save');
+
+        $repository
+            ->expects($this->once())
+            ->method('commit');
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository
+            ->method('getById')
+            ->willReturn($user);
+
+        $roleRepository = $this->createMock(RoleRepository::class);
+        $roleRepository
+            ->method('getById')
+            ->willReturn($role);
+
+        $handler = new SaveUserRoleHandler(
+            $repository,
+            $userRepository,
+            $roleRepository,
+            $this->createMock(GroupServiceClient::class),
+        );
+
+        $handler->handle($command, $this->createCurrentUser(50));
+    }
+
+    public function testThrowsForbiddenExceptionWhenRoleExceedsAdminLevel() : void {
+        $command = UserRoleCommand::fromRequest([
+            'userId' => '550e8400-e29b-41d4-a716-446655440000',
+            'roleId' => '660e8400-e29b-41d4-a716-446655440000',
+        ]);
+
+        $role = new Role(
+            new RoleId('660e8400-e29b-41d4-a716-446655440000'),
+            'Administrator',
+            'Administrator role',
+            100,
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+        );
+
+        $repository = $this->createMock(UserRoleRepository::class);
+
+        $repository
+            ->expects($this->once())
+            ->method('beginTransaction');
+
+        $repository
+            ->expects($this->never())
+            ->method('save');
+
+        $repository
+            ->expects($this->never())
+            ->method('commit');
+
+        $repository
+            ->expects($this->once())
+            ->method('rollBack');
+
+        $userRepository = $this->createMock(UserRepository::class);
+
+        $roleRepository = $this->createMock(RoleRepository::class);
+        $roleRepository
+            ->method('getById')
+            ->willReturn($role);
+
+        $groupServiceClient = $this->createMock(GroupServiceClient::class);
+
+        $groupServiceClient
+            ->expects($this->never())
+            ->method('syncLeader');
+
+        $handler = new SaveUserRoleHandler(
+            $repository,
+            $userRepository,
+            $roleRepository,
+            $groupServiceClient,
+        );
+
+        $this->expectException(ForbiddenException::class);
+
+        $handler->handle($command, $this->createCurrentUser(50));
+    }
+
+    public function testSaveAllRejectsRoleAboveAdminLevel() : void {
+        $userId = new UserId('550e8400-e29b-41d4-a716-446655440000');
+
+        $role = new Role(
+            new RoleId('660e8400-e29b-41d4-a716-446655440000'),
+            'Administrator',
+            'Administrator role',
+            100,
+            new DateTimeValue('2026-01-01 00:00:00'),
+            null,
+        );
+
+        $repository = $this->createMock(UserRoleRepository::class);
+
+        $repository
+            ->expects($this->never())
+            ->method('save');
+
+        $roleRepository = $this->createMock(RoleRepository::class);
+        $roleRepository
+            ->method('getById')
+            ->willReturn($role);
+
+        $handler = new SaveUserRoleHandler(
+            $repository,
+            $this->createMock(UserRepository::class),
+            $roleRepository,
+            $this->createMock(GroupServiceClient::class),
+        );
+
+        $this->expectException(ForbiddenException::class);
+
+        $handler->saveAll(
+            $userId,
+            ['660e8400-e29b-41d4-a716-446655440000'],
+            $this->createCurrentUser(50),
         );
     }
 }

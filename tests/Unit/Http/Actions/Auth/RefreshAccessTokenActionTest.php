@@ -74,7 +74,7 @@ final class RefreshAccessTokenActionTest extends TestCase {
 
         self::assertInstanceOf(ResponseInterface::class, $result);
 
-        self::assertSame(200, $result->getStatusCode(), );
+        self::assertSame(200, $result->getStatusCode());
 
         $payload = json_decode((string)$result->getBody(), true);
 

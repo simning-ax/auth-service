@@ -7,12 +7,15 @@ namespace Tests\Unit\Application\Handlers\User;
 use App\Application\Commands\User\CreateUserCommand;
 use App\Application\Handlers\User\CreateUserHandler;
 use App\Application\Handlers\UserRole\SaveUserRoleHandler;
+use App\Application\Security\CurrentUser;
 use App\Domain\DataTransportObjects\User\UserDTO;
+use App\Domain\Enums\Permission;
 use App\Domain\Exception\UserAlreadyExistsException;
 use App\Domain\Repositories\UserRoleRepository;
 use App\Domain\ValueObjects\UserId;
 use App\Infrastructure\Database\DbalUserRepository;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class CreateUserHandlerTest extends TestCase {
     public function testHandleCreatesUserSuccessfully() : void {
@@ -50,9 +53,16 @@ final class CreateUserHandlerTest extends TestCase {
             ->method('saveAll')
             ->with(self::isInstanceOf(UserId::class), self::equalTo([]));
 
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440002'),
+            [],
+            [Permission::USER_CREATE->value],
+            50,
+        );
+
         $handler = new CreateUserHandler($repository, $saveUserRoleHandler);
 
-        $result = $handler->handle($command);
+        $result = $handler->handle($command, $currentUser);
 
         self::assertInstanceOf(UserDTO::class, $result);
 
@@ -89,11 +99,18 @@ final class CreateUserHandlerTest extends TestCase {
             ->expects(self::never())
             ->method('saveAll');
 
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440002'),
+            [],
+            [Permission::USER_CREATE->value],
+            50,
+        );
+
         $handler = new CreateUserHandler($repository, $saveUserRoleHandler);
 
         self::expectException(UserAlreadyExistsException::class);
 
-        $handler->handle($command);
+        $handler->handle($command, $currentUser);
     }
 
     public function testHandleRollsBackOnSaveError() : void {
@@ -118,18 +135,25 @@ final class CreateUserHandlerTest extends TestCase {
         $repository
             ->expects(self::once())
             ->method('save')
-            ->willThrowException(new \RuntimeException('DB error'));
+            ->willThrowException(new RuntimeException('DB error'));
 
         $saveUserRoleHandler = $this->createMock(SaveUserRoleHandler::class);
         $saveUserRoleHandler
             ->expects(self::never())
             ->method('saveAll');
 
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440002'),
+            [],
+            [Permission::USER_CREATE->value],
+            50,
+        );
+
         $handler = new CreateUserHandler($repository, $saveUserRoleHandler);
 
-        self::expectException(\RuntimeException::class);
+        self::expectException(RuntimeException::class);
 
-        $handler->handle($command);
+        $handler->handle($command, $currentUser);
     }
 
     public function testHandleRollsBackWhenSavingRolesFails() : void {
@@ -145,13 +169,13 @@ final class CreateUserHandlerTest extends TestCase {
         ]);
 
         $repository->expects($this->once())
-           ->method('beginTransaction');
+            ->method('beginTransaction');
 
         $repository->expects($this->never())
-           ->method('commit');
+            ->method('commit');
 
         $repository->expects($this->once())
-           ->method('rollBack');
+            ->method('rollBack');
 
         $repository
             ->expects($this->once())
@@ -162,19 +186,26 @@ final class CreateUserHandlerTest extends TestCase {
             ->expects($this->once())
             ->method('save');
 
-        $saveUserRoleHandler = $this->createMock(SaveUserRoleHandler::class, );
+        $saveUserRoleHandler = $this->createMock(SaveUserRoleHandler::class);
 
         $saveUserRoleHandler
             ->expects($this->once())
             ->method('saveAll')
             ->willThrowException(
-                new \RuntimeException('Role error'),
+                new RuntimeException('Role error'),
             );
+
+        $currentUser = new CurrentUser(
+            new UserId('550e8400-e29b-41d4-a716-446655440002'),
+            [],
+            [Permission::USER_CREATE->value],
+            50,
+        );
 
         $handler = new CreateUserHandler($repository, $saveUserRoleHandler);
 
-        $this->expectException(\RuntimeException::class, );
+        $this->expectException(RuntimeException::class);
 
-        $handler->handle($command);
+        $handler->handle($command, $currentUser);
     }
 }

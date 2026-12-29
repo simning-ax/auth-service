@@ -47,19 +47,6 @@ class FirebaseJwtService implements JwtService {
         );
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function verify(string $token) : array {
-        return (array)JWT::decode(
-            $token,
-            new Key(
-                $this->secret,
-                'HS256',
-            ),
-        );
-    }
-
     public function createRefreshToken(User $user) : string {
         $issuedAt = time();
 
@@ -80,6 +67,19 @@ class FirebaseJwtService implements JwtService {
 
     public function isAccessToken(string $token) : bool {
         return $this->verify($token)['type'] === 'access';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function verify(string $token) : array {
+        return (array)JWT::decode(
+            $token,
+            new Key(
+                $this->secret,
+                'HS256',
+            ),
+        );
     }
 
     public function isRefreshToken(

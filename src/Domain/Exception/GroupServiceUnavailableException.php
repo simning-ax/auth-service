@@ -4,5 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Exception;
 
-class GroupServiceUnavailableException extends \RuntimeException {
+use RuntimeException;
+
+class GroupServiceUnavailableException extends RuntimeException {
 }

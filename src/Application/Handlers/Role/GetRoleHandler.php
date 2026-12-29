@@ -14,11 +14,15 @@ class GetRoleHandler extends RoleHandler {
     public function getAll() : array {
         $roles = $this->repository->getAll();
 
-        // Lägg till läsning av roller
-
         $roleDTOs = [];
+
         foreach ($roles as $role) {
-            $roleDTOs[] = RoleDTO::fromRole($role);
+            $permissions = $this->repository->getPermissions(
+                $role->getId(),
+            );
+
+            $roleDTOs[] = RoleDTO::fromRole($role)
+                ->withPermissions($permissions);
         }
 
         return $roleDTOs;
@@ -27,6 +31,11 @@ class GetRoleHandler extends RoleHandler {
     public function getById(RoleId $id) : RoleDTO {
         $role = $this->repository->getById($id);
 
-        return RoleDTO::fromRole($role);
+        $permissions = $this->repository->getPermissions(
+            $role->getId(),
+        );
+
+        return RoleDTO::fromRole($role)
+            ->withPermissions($permissions);
     }
 }
