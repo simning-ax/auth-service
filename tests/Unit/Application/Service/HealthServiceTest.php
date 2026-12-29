@@ -1,6 +1,5 @@
 <?php
 
-
 declare(strict_types=1);
 
 namespace Tests\Unit\Application\Services;
@@ -19,19 +18,33 @@ final class HealthServiceTest extends TestCase {
             ->method('executeQuery')
             ->with('SELECT 1');
 
+        $connection
+            ->expects($this->once())
+            ->method('fetchOne')
+            ->with('SELECT MAX(end_time)
+         FROM phinxlog')
+            ->willReturn('2026-12-27 12:00:00');
+
         $service = new HealthService($connection);
 
-        $dto = $service->getHealth();
-
-        $data = $dto->jsonSerialize();
+        $data = $service->getHealth()->jsonSerialize();
 
         self::assertSame('ok', $data['status']);
         self::assertSame('auth-service', $data['service']);
-        self::assertArrayHasKey('database', $data['checks']);
-        self::assertSame('ok', $data['checks']['database']);
+
+        self::assertArrayHasKey('runtime', $data);
+        self::assertArrayHasKey('startedAt', $data['runtime']);
+        self::assertSame(PHP_VERSION, $data['runtime']['phpVersion']);
+
+        self::assertSame('ok', $data['database']['status']);
+        self::assertSame(
+            '2026-12-27 12:00:00',
+            $data['database']['lastMigration'],
+        );
+        self::assertNull($data['database']['lastSeeding']);
     }
 
-    public function testReturnsDownWhenDatabaseIsNotReachable() : void {
+    public function testReturnsDegradedWhenDatabaseIsNotReachable() : void {
         $connection = $this->createMock(Connection::class);
 
         $connection
@@ -39,28 +52,117 @@ final class HealthServiceTest extends TestCase {
             ->method('executeQuery')
             ->with('SELECT 1')
             ->willThrowException(
-                new RuntimeException('Database unavailable'),
+                new RuntimeException('Database unavailable', 2002),
+            );
+
+        $connection
+            ->expects($this->never())
+            ->method('fetchOne');
+
+        $service = new HealthService($connection);
+
+        $data = $service->getHealth()->jsonSerialize();
+
+        self::assertSame('degraded', $data['status']);
+        self::assertSame('error', $data['database']['status']);
+        self::assertSame(
+            'Databasservern kan inte nås',
+            $data['database']['message'],
+        );
+        self::assertNull($data['database']['lastMigration']);
+    }
+
+    public function testReturnsDegradedWhenDatabaseCredentialsAreInvalid() : void {
+        $connection = $this->createMock(Connection::class);
+
+        $connection
+            ->method('executeQuery')
+            ->willThrowException(
+                new RuntimeException('Access denied', 1045),
             );
 
         $service = new HealthService($connection);
 
-        $dto = $service->getHealth();
+        $data = $service->getHealth()->jsonSerialize();
 
-        $data = $dto->jsonSerialize();
-
+        self::assertSame('degraded', $data['status']);
         self::assertSame(
-            'degraded',
-            $data['status'],
+            'Felaktiga inloggningsuppgifter',
+            $data['database']['message'],
         );
+    }
 
-        self::assertArrayHasKey(
-            'database',
-            $data['checks'],
-        );
+    public function testReturnsDegradedWhenDatabaseDoesNotExist() : void {
+        $connection = $this->createMock(Connection::class);
 
+        $connection
+            ->method('executeQuery')
+            ->willThrowException(
+                new RuntimeException('Unknown database', 1049),
+            );
+
+        $service = new HealthService($connection);
+
+        $data = $service->getHealth()->jsonSerialize();
+
+        self::assertSame('degraded', $data['status']);
         self::assertSame(
-            'down',
-            $data['checks']['database'],
+            'Databasen finns inte',
+            $data['database']['message'],
         );
+    }
+
+    public function testReturnsDegradedWhenMigrationTableIsMissing() : void {
+        $connection = $this->createMock(Connection::class);
+
+        $connection
+            ->expects($this->once())
+            ->method('executeQuery')
+            ->with('SELECT 1');
+
+        $connection
+            ->expects($this->once())
+            ->method('fetchOne')
+            ->willThrowException(
+                new RuntimeException(
+                    "Table 'auth.phinxlog' doesn't exist",
+                    1146,
+                ),
+            );
+
+        $service = new HealthService($connection);
+
+        $data = $service->getHealth()->jsonSerialize();
+
+        self::assertSame('degraded', $data['status']);
+        self::assertSame('error', $data['database']['status']);
+        self::assertSame(
+            'Migreringstabellen finns inte',
+            $data['database']['message'],
+        );
+        self::assertNull($data['database']['lastMigration']);
+    }
+
+    public function testReturnsOkWhenMigrationTableIsEmpty() : void {
+        $connection = $this->createMock(Connection::class);
+
+        $connection
+            ->expects($this->once())
+            ->method('executeQuery')
+            ->with('SELECT 1');
+
+        $connection
+            ->expects($this->once())
+            ->method('fetchOne')
+            ->willReturn(null);
+
+        $service = new HealthService($connection);
+
+        $data = $service->getHealth()->jsonSerialize();
+
+        self::assertSame('ok', $data['status']);
+        self::assertSame('ok', $data['database']['status']);
+        self::assertNull($data['database']['lastMigration']);
+        self::assertNull($data['database']['lastSeeding']);
     }
 }

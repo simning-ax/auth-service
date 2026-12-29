@@ -14,41 +14,18 @@ paths:
       summary: Service health information
       responses:
         '200':
-          description: Health information
+          description: Service is healthy
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - statusCode
-                  - data
-                properties:
-                  statusCode:
-                    type: integer
-                    example: 200
-                  data:
-                    type: object
-                    required:
-                      - status
-                      - service
-                      - version
-                      - checks
-                    properties:
-                      status:
-                        type: string
-                        enum:
-                          - ok
-                          - degraded
-                      service:
-                        type: string
-                        example: auth-service
-                      version:
-                        type: string
-                        example: 1.5.0
-                      checks:
-                        type: object
-                        additionalProperties:
-                          type: string
+                $ref: '#/components/schemas/HealthResponse'
+
+        '503':
+          description: Service is degraded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
 
   /users:
     post:
@@ -1628,6 +1605,75 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    HealthResponse:
+      type: object
+      required:
+        - statusCode
+        - data
+      properties:
+        statusCode:
+          type: integer
+          enum:
+            - 200
+            - 503
+        data:
+          type: object
+          required:
+            - status
+            - service
+            - version
+            - runtime
+            - database
+          properties:
+            status:
+              type: string
+              enum:
+                - ok
+                - degraded
+            service:
+              type: string
+              example: auth-service
+            version:
+              type: string
+              example: 1.1.9
+            runtime:
+              type: object
+              required:
+                - startedAt
+                - phpVersion
+              properties:
+                startedAt:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  example: '2026-12-29T16:20:10Z'
+                phpVersion:
+                  type: string
+                  example: '8.5.14'
+            database:
+              type: object
+              required:
+                - status
+                - lastMigration
+                - lastSeeding
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - ok
+                    - error
+                lastMigration:
+                  type: string
+                  nullable: true
+                  example: '2026-12-27 12:00:00'
+                lastSeeding:
+                  type: string
+                  nullable: true
+                  example: null
+                message:
+                  type: string
+                  example:
+                    Felaktiga inloggningsuppgifter
     ErrorResponse:
       type: object
       required:

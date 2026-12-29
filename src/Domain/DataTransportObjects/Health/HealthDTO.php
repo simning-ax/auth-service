@@ -1,22 +1,27 @@
 <?php
 
-
 declare(strict_types=1);
 
 namespace App\Domain\DataTransportObjects\Health;
 
 use JsonSerializable;
 
-readonly class HealthDTO implements JsonSerializable {
+class HealthDTO implements JsonSerializable {
     /**
-     * @param array<string, string> $checks
+     * @param array<string, string|null> $runtime
+     * @param array<string, string|null> $database
      */
     public function __construct(
         private string $status,
         private string $service,
         private string $version,
-        private array $checks,
+        private array $runtime,
+        private array $database,
     ) {
+    }
+
+    public function getStatus() : string {
+        return $this->status;
     }
 
     /**
@@ -27,7 +32,8 @@ readonly class HealthDTO implements JsonSerializable {
             'status' => $this->status,
             'service' => $this->service,
             'version' => $this->version,
-            'checks' => $this->checks,
+            'runtime' => $this->runtime,
+            'database' => $this->database,
         ];
     }
 }
