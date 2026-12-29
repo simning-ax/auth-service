@@ -1787,6 +1787,7 @@ components:
         - firstName
         - lastName
         - roles
+        - permissions
         - updatedAt
         - createdAt
         - deletedAt
@@ -1808,6 +1809,12 @@ components:
             format: uuid
           example:
             - 12345678-1234-1234-1234-1234567890ab
+        permissions:
+          type: array
+          items:
+            type: string
+          example:
+            - roles.read, users.read
         createdAt:
           type: string
           format: date-time
