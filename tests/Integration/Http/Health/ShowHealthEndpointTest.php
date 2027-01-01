@@ -11,6 +11,7 @@ use Tests\Integration\BaseApiTestCases;
 final class ShowHealthEndpointTest extends BaseApiTestCases {
     public function testReturns200() : void {
         $this->loadSchema('phinxlog');
+        $this->loadSchema('seed_log');
         $request = (new ServerRequestFactory())
             ->createServerRequest(
                 'GET',
@@ -123,7 +124,7 @@ final class ShowHealthEndpointTest extends BaseApiTestCases {
         );
 
         self::assertSame(
-            'Migreringstabellen finns inte',
+            'En obligatorisk databastabell saknas',
             $payload['data']['database']['message'],
         );
 
@@ -138,6 +139,67 @@ final class ShowHealthEndpointTest extends BaseApiTestCases {
         self::assertArrayHasKey(
             'runtime',
             $payload['data'],
+        );
+
+        $this->validateResponse(
+            '/health',
+            'get',
+            $response,
+        );
+    }
+
+    public function testReturnsLastMigrationAndSeeding() : void {
+        $this->loadSchema('phinxlog');
+        $this->loadSchema('seed_log');
+
+        $this->seed('phinxlog', [
+            [
+                'version' => 20261227120000,
+                'migration_name' => 'CreateRolesTable',
+                'start_time' => '2026-12-27 11:59:00',
+                'end_time' => '2026-12-27 12:00:00',
+                'breakpoint' => 0,
+            ],
+        ]);
+
+        $this->seed('seed_log', [
+            [
+                'seeder' => 'RoleSeeder',
+                'executed_at' => '2026-12-27 12:00:00',
+                'inserted_rows' => 5,
+            ],
+            [
+                'seeder' => 'RoleSeeder',
+                'executed_at' => '2026-12-29 14:30:00',
+                'inserted_rows' => 2,
+            ],
+        ]);
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/health');
+
+        $response = $this->app->handle($request);
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $payload = json_decode(
+            (string)$response->getBody(),
+            true,
+        );
+
+        self::assertIsArray($payload);
+
+        self::assertSame('ok', $payload['data']['status']);
+        self::assertSame('ok', $payload['data']['database']['status']);
+
+        self::assertSame(
+            '2026-12-27 12:00:00',
+            $payload['data']['database']['lastMigration'],
+        );
+
+        self::assertSame(
+            '2026-12-29 14:30:00',
+            $payload['data']['database']['lastSeeding'],
         );
 
         $this->validateResponse(

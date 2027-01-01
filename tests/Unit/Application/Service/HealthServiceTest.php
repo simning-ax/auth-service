@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Application\Services;
+namespace Tests\Unit\Application\Service;
 
 use App\Application\Services\HealthService;
 use Doctrine\DBAL\Connection;
@@ -19,11 +19,21 @@ final class HealthServiceTest extends TestCase {
             ->with('SELECT 1');
 
         $connection
-            ->expects($this->once())
+            ->expects($this->exactly(2))
             ->method('fetchOne')
-            ->with('SELECT MAX(end_time)
-         FROM phinxlog')
-            ->willReturn('2026-12-27 12:00:00');
+            ->willReturnCallback(
+                static function (string $sql) : string {
+                    if (str_contains($sql, 'FROM phinxlog')) {
+                        return '2026-12-27 12:00:00';
+                    }
+
+                    if (str_contains($sql, 'FROM seed_log')) {
+                        return '2026-12-29 14:30:00';
+                    }
+
+                    throw new RuntimeException('Unexpected SQL: ' . $sql, );
+                },
+            );
 
         $service = new HealthService($connection);
 
@@ -37,11 +47,8 @@ final class HealthServiceTest extends TestCase {
         self::assertSame(PHP_VERSION, $data['runtime']['phpVersion']);
 
         self::assertSame('ok', $data['database']['status']);
-        self::assertSame(
-            '2026-12-27 12:00:00',
-            $data['database']['lastMigration'],
-        );
-        self::assertNull($data['database']['lastSeeding']);
+        self::assertSame('2026-12-27 12:00:00', $data['database']['lastMigration']);
+        self::assertSame('2026-12-29 14:30:00', $data['database']['lastSeeding']);
     }
 
     public function testReturnsDegradedWhenDatabaseIsNotReachable() : void {
@@ -137,10 +144,43 @@ final class HealthServiceTest extends TestCase {
         self::assertSame('degraded', $data['status']);
         self::assertSame('error', $data['database']['status']);
         self::assertSame(
-            'Migreringstabellen finns inte',
+            'En obligatorisk databastabell saknas',
             $data['database']['message'],
         );
         self::assertNull($data['database']['lastMigration']);
+    }
+
+    public function testReturnsDegradedWhenSeedLogTableIsMissing() : void {
+        $connection = $this->createMock(Connection::class);
+
+        $connection
+            ->expects($this->once())
+            ->method('executeQuery')
+            ->with('SELECT 1');
+
+        $connection
+            ->expects($this->exactly(2))
+            ->method('fetchOne')
+            ->willReturnCallback(
+                static function (string $sql) : string {
+                    if (str_contains($sql, 'phinxlog')) {
+                        return '2026-12-27 12:00:00';
+                    }
+
+                    throw new RuntimeException(
+                        "Table 'auth.seed_log' doesn't exist",
+                        1146,
+                    );
+                },
+            );
+
+        $service = new HealthService($connection);
+
+        $data = $service->getHealth()->jsonSerialize();
+
+        self::assertSame('degraded', $data['status']);
+        self::assertSame('error', $data['database']['status']);
+        self::assertNull($data['database']['lastSeeding']);
     }
 
     public function testReturnsOkWhenMigrationTableIsEmpty() : void {
@@ -151,8 +191,8 @@ final class HealthServiceTest extends TestCase {
             ->method('executeQuery')
             ->with('SELECT 1');
 
-        $connection
-            ->expects($this->once())
+        $connection->
+        expects($this->exactly(2))
             ->method('fetchOne')
             ->willReturn(null);
 
