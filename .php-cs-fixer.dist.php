@@ -11,7 +11,7 @@ $finder = Finder::create()
         __DIR__ . '/tests',
         __DIR__ . '/app',
         __DIR__ . '/bin',
-        __DIR__ . '/migrations',
+        __DIR__ . '/db',
     ])
     ->name('*.php');
 

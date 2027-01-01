@@ -1,9 +1,14 @@
 #!/bin/sh
 set -e
 
-echo "Running database migrations..."
+cd /var/www
 
-php vendor/bin/phinx migrate || echo "Phinx migrate failed or no database/migrations available. Continuing startup."
+echo "[INIT] Running database migrations..."
+php vendor/bin/phinx migrate
 
-echo "Migrations done..."
+echo "[INIT] Migrations completed."
 
+echo "[INIT] Running database seeders..."
+php vendor/bin/phinx seed:run
+
+echo "[INIT] Seeding completed."

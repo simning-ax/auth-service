@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 $dotenv = Dotenv\Dotenv::createUnsafeImmutable(__DIR__);
-$dotenv->load();
+$dotenv->safeLoad();
 $env = $_ENV['APP_ENV'] ?? 'development';
 
 return [
     'paths' => [
-        'migrations' => 'migrations',
-        'seeds' => 'seeds',
+        'migrations' => 'db/migrations',
+        'seeds' => 'db/seeds',
     ],
     'environments' => [
         'default_migration_table' => 'phinxlog',

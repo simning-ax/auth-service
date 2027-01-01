@@ -1,0 +1,44 @@
+[
+  {
+    "id": "019f3389-7eeb-73b5-a6f1-4c521a1def8e",
+    "name": "Admin",
+    "description": "Administratör för alla applikationer i simning.ax-domänen.\nFullständiga rättigheter till allt utom att radera sig själv.",
+    "admin_level": 100
+  },
+  {
+    "id": "019f36a5-0645-70c1-a98d-11bf601daefa",
+    "name": "Användare",
+    "description": "Standardroll för användare",
+    "admin_level": 0
+  },
+  {
+    "id": "019f5b1f-4c44-72cc-a4f7-209c6265c609",
+    "name": "Verksamhetsledare",
+    "description": "Roll för verksamhetsledarna",
+    "admin_level": 50
+  },
+  {
+    "id": "019f5ba5-fdba-70ca-bcab-fc86aefdd8b6",
+    "name": "Ledare",
+    "description": "Alla former av ledare, inklusive assistenter",
+    "admin_level": 20
+  },
+  {
+    "id": "019f5baa-6877-718c-8d0f-b2a0fb270375",
+    "name": "Tränare",
+    "description": "Roll för de ledare som ska hantera anmälningar till tävlingar",
+    "admin_level": 20
+  },
+  {
+    "id": "7f1b69a7-0604-11f2-960f-84fdd179abf7",
+    "name": "Simmare",
+    "description": "Roll för simmare som ska nå resultatappen",
+    "admin_level": 0
+  },
+  {
+    "id": "3235211b-0608-11f2-960f-84fdd179abf7",
+    "name": "Kassör",
+    "description": "Roll för föreningens kassör",
+    "admin_level": 20
+  }
+]
