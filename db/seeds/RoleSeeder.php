@@ -1,10 +1,15 @@
 <?php
 
 declare(strict_types=1);
+
+namespace Seed;
+
 require_once __DIR__ . '/support/SeedFileReader.php';
 
 use Phinx\Seed\AbstractSeed;
-use support\SeedFileReader;
+use RuntimeException;
+use Seed\support\SeedFileReader;
+use Throwable;
 
 class RoleSeeder extends AbstractSeed {
     /**
@@ -15,9 +20,9 @@ class RoleSeeder extends AbstractSeed {
      * More information on writing seeders is available here:
      * https://book.cakephp.org/phinx/0/en/seeding.html
      */
-    public function run(): void {
+    public function run() : void {
         $filePath = __DIR__ . '/data/roles.json';
-        $rows = (new SeedFileReader())->read($filePath);
+        $rows = new SeedFileReader()->read($filePath);
 
         if ($rows === []) {
             return;

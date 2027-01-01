@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace support;
+namespace Seed\support;
 
 use RuntimeException;
 

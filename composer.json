@@ -39,7 +39,8 @@
   "autoload": {
     "psr-4": {
       "App\\": "src/",
-      "Tests\\": "tests/"
+      "Tests\\": "tests/",
+      "Seed\\": "db/seeds"
     }
   },
   "scripts": {
