@@ -25,6 +25,7 @@ class HealthService {
         try {
             $this->connection->executeQuery('SELECT 1');
             $database['lastMigration'] = $this->getLastMigration();
+            $database['lastSeeding'] = $this->getLastSeeding();
         } catch (Throwable $e) {
             $database['status'] = 'error';
             $database['message'] = $this->getDatabaseErrorMessage($e);
@@ -73,7 +74,7 @@ class HealthService {
 
             switch ($code) {
                 case 1146:
-                    return 'Migreringstabellen finns inte';
+                    return 'En obligatorisk databastabell saknas';
                 case 1045:
                     return 'Felaktiga inloggningsuppgifter';
 
@@ -92,10 +93,15 @@ class HealthService {
     }
 
     private function getLastMigration() : ?string {
-        $result = $this->connection->fetchOne(
-            'SELECT MAX(end_time)
-         FROM phinxlog',
-        );
+        $result = $this->connection->fetchOne('SELECT MAX(end_time) FROM phinxlog');
+
+        return $result === false || $result === null
+            ? null
+            : (string)$result;
+    }
+
+    private function getLastSeeding() : ?string {
+        $result = $this->connection->fetchOne('SELECT MAX(executed_at) FROM seed_log');
 
         return $result === false || $result === null
             ? null
